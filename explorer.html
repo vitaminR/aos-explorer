@@ -8424,6 +8424,15 @@
       .perk-title { font-size: 12px; font-weight: 600; color: var(--text-primary); margin-bottom: 2px; }
       .perk-desc { font-size: 11px; color: var(--text-tertiary); line-height: 1.4; }
       .community-form { display: flex; flex-direction: column; gap: 9px; }
+      .community-form-error {
+        color: #fecaca;
+        background: #450a0a;
+        border: 1px solid #b91c1c;
+        border-radius: 8px;
+        padding: 10px 12px;
+        font-size: 13px;
+        line-height: 1.45;
+      }
       .community-form input {
         padding: 10px 14px;
         background: var(--bg-surface);
@@ -38917,6 +38926,7 @@
               Join the Community
             </button>
           </form>
+          <p class="community-form-error" id="waitlistError" role="alert" aria-live="assertive" hidden></p>
 
           <div class="community-divider">or sign in to start voting now</div>
 

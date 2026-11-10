@@ -117,30 +117,39 @@ async function loadMemberCount() {
 async function submitWaitlist(event) {
   event.preventDefault();
   const btn = document.getElementById("waitlistSubmitBtn");
+  const error = document.getElementById("waitlistError");
   const email = document.getElementById("waitlistEmail")?.value?.trim();
   const name = document.getElementById("waitlistName")?.value?.trim() || "";
   if (!email) return;
 
   btn.disabled = true;
   btn.textContent = "Joining…";
-
-  if (db) {
-    try {
-      await addDoc(collection(db, "waitlist"), {
-        email, name, source: "explorer",
-        ref: storedRef,
-        joinedAt: serverTimestamp(),
-      });
-    } catch (err) {
-      console.warn("[{a}OS Community] Waitlist write error:", err.message);
-    }
+  if (error) {
+    error.textContent = "";
+    error.hidden = true;
   }
 
-  // Show success state regardless of Firestore outcome
-  const formView = document.getElementById("communityFormView");
-  const successView = document.getElementById("communitySuccessView");
-  if (formView) formView.style.display = "none";
-  if (successView) successView.style.display = "";
+  try {
+    if (!db) throw new Error("Waitlist database is unavailable");
+    await addDoc(collection(db, "waitlist"), {
+      email, name, source: "explorer",
+      ref: storedRef,
+      joinedAt: serverTimestamp(),
+    });
+
+    const formView = document.getElementById("communityFormView");
+    const successView = document.getElementById("communitySuccessView");
+    if (formView) formView.style.display = "none";
+    if (successView) successView.style.display = "";
+  } catch (err) {
+    console.warn("[{a}OS Community] Waitlist write error:", err.message);
+    if (error) {
+      error.textContent = "We could not save your sign-up. Please try again.";
+      error.hidden = false;
+    }
+    btn.disabled = false;
+    btn.textContent = "Join the Community";
+  }
 }
 
 // ─── Referral link helpers ────────────────────────────────────────────────────
