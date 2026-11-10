@@ -281,18 +281,23 @@ function setVoteCountDisplay(el, count) {
   if (el.dataset.state === "unavailable") {
     delete el.dataset.state;
     el.removeAttribute("title");
+    const label = el.parentElement?.querySelector(".panel-vote-label");
+    if (label) label.hidden = false;
   }
 }
 
 // The count could not be known (no database, read error, or a vote record without a
 // numeric count). Say so in plain words: a failed load is neither zero nor a number,
-// and a placeholder glyph is not a state (empty ≠ zero).
+// and a placeholder glyph is not a state (empty ≠ zero). The panel row is narrow, so
+// the "community votes" label steps aside while the words take the count's place.
 function setVoteCountUnavailable(el) {
   if (!el) return;
   el.textContent = "Unavailable";
   el.dataset.loaded = "0";
   el.dataset.state = "unavailable";
   el.title = "The community vote count could not be loaded";
+  const label = el.parentElement?.querySelector(".panel-vote-label");
+  if (label) label.hidden = true;
 }
 
 async function loadAllVoteCounts() {
