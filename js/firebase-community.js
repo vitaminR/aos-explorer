@@ -690,7 +690,7 @@ window.submitReviewContribution = async (reviewData) => {
     status: "pending",
     createdAt: serverTimestamp(),
   });
-  window.showToast("Tool submitted for moderation queue", "success");
+  window.showToast("Review submitted for moderation queue", "success");
   return { id: ref.id, status: "pending" };
 };
 
