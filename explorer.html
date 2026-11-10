@@ -7654,6 +7654,12 @@
         line-height: 1;
         min-width: 20px;
       }
+      /* task-10337: plain words in place of a count that could not load; sized to fit the narrow row */
+      .panel-vote-count[data-state="unavailable"] {
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
       .panel-vote-label {
         font-size: 11px;
         color: var(--text-quaternary);
