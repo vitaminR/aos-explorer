@@ -618,8 +618,12 @@ const ALLY_ORIGIN_CODES = new Set([
   "CY", "CYP", "CYPRUS",
 ]);
 
-function isAllyOrigin(originCountry) {
-  if (!originCountry || typeof originCountry !== "string") return false;
+// Returns the allowlist token an accepted input matched (for example "US" for "U.S." or " us "),
+// or null when the input is not an ally origin. submitToolContribution writes this token, never
+// the raw input: every token passes the firestore.rules check isAllyOriginCountry, while a raw
+// dotted or padded spelling does not (task-10335 F2).
+function canonicalAllyOrigin(originCountry) {
+  if (!originCountry || typeof originCountry !== "string") return null;
   // Terra QA: trim AFTER punctuation→space so trailing '.' / '-' cannot leave a sticky space.
   // Collapse spaces, then also try code-form (no spaces) so "U.S." / "U.K." / "U.S.A." match US/UK/USA.
   const normalized = originCountry
@@ -627,11 +631,15 @@ function isAllyOrigin(originCountry) {
     .replace(/[.,;:_-]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-  if (normalized.length < 2 || normalized.length > 64) return false;
-  if (ALLY_ORIGIN_CODES.has(normalized)) return true;
+  if (normalized.length < 2 || normalized.length > 64) return null;
+  if (ALLY_ORIGIN_CODES.has(normalized)) return normalized;
   const codeForm = normalized.replace(/\s+/g, "");
-  if (codeForm.length >= 2 && codeForm.length <= 64 && ALLY_ORIGIN_CODES.has(codeForm)) return true;
-  return false;
+  if (codeForm.length >= 2 && codeForm.length <= 64 && ALLY_ORIGIN_CODES.has(codeForm)) return codeForm;
+  return null;
+}
+
+function isAllyOrigin(originCountry) {
+  return canonicalAllyOrigin(originCountry) !== null;
 }
 
 // ─── Contribution Flow & Moderation Queue (task-0311) ─────────────────────────
@@ -645,7 +653,8 @@ window.submitToolContribution = async (toolData) => {
   if (!name || !stratum || !originCountry) {
     throw new Error("Missing required fields: name, stratum, and originCountry are required.");
   }
-  if (!isAllyOrigin(originCountry)) {
+  const canonicalOrigin = canonicalAllyOrigin(originCountry);
+  if (canonicalOrigin === null) {
     throw new Error("Ally-Only AI Policy violation: non-ally origin products are strictly excluded from {a}OS.");
   }
 
@@ -653,7 +662,7 @@ window.submitToolContribution = async (toolData) => {
     name,
     category: category || "general",
     stratum,
-    originCountry,
+    originCountry: canonicalOrigin,
     description: description || "",
     link: link || "",
     submittedBy: currentUser.uid,
