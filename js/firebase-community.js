@@ -501,8 +501,11 @@ window._firestoreToggleWatch = async (stratumId, isWatching) => {
 
 
 // ─── Return Hooks: Recent Activity Feed (task-0312) ──────────────────────────
+// Resolves to an array when the feed was read (an empty array means zero records) and to null
+// when it could not be read (no database, or a read error). Empty is not zero: a caller must
+// not show a failed load as an empty feed (task-10335 F4).
 window.loadRecentActivityFeed = async (limitCount = 10) => {
-  if (!db) return [];
+  if (!db) return null;
   try {
     const snap = await getDocs(query(collection(db, "activity")));
     const items = [];
@@ -518,7 +521,7 @@ window.loadRecentActivityFeed = async (limitCount = 10) => {
     return items.slice(0, limitCount);
   } catch (err) {
     console.warn("[{a}OS Community] Activity feed load error:", err.message);
-    return [];
+    return null;
   }
 };
 
@@ -530,7 +533,21 @@ window.renderRecentActivity = async (containerId = "communityActivityFeed") => {
   if (!container) return;
   const items = await window.loadRecentActivityFeed(10);
   container.replaceChildren();
-  if (!items || items.length === 0) {
+  if (!Array.isArray(items)) {
+    // The feed could not be read. Say so, in words that are not the zero-records message.
+    const failed = document.createElement("div");
+    failed.className = "activity-empty-state activity-load-error";
+    failed.setAttribute("role", "status");
+    // The box style inherits --text-tertiary, which paints under 4.5:1 on --bg-card at this
+    // commit. A failure message has to be readable, so it takes the primary text token.
+    failed.style.color = "var(--text-primary)";
+    const p = document.createElement("p");
+    p.textContent = "The community activity feed could not be loaded. Please try again later.";
+    failed.appendChild(p);
+    container.appendChild(failed);
+    return;
+  }
+  if (items.length === 0) {
     const empty = document.createElement("div");
     empty.className = "activity-empty-state";
     const p = document.createElement("p");
