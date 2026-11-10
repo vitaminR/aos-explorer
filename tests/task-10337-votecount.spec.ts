@@ -213,14 +213,75 @@ async function saveArtifact(locator: Locator, name: string) {
   await locator.screenshot({ path: path.join(ARTIFACT_DIR, name) });
 }
 
+/**
+ * The vote row as laid out: every visible child must sit inside the row and no two visible
+ * children may overlap (the first build of this fix painted "Unavailable" over the label).
+ */
+async function expectRowLaidOutCleanly(page: Page) {
+  expect(await rowLayoutProblems(page)).toEqual([]);
+}
+
+async function rowLayoutProblems(page: Page): Promise<string[]> {
+  return page.locator(".panel-vote-row").evaluate((row) => {
+    // The area a person can actually see: the row, cut by the viewport and by every ancestor
+    // that clips its overflow.
+    const r = { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight };
+    const cut = (b: { left: number; top: number; right: number; bottom: number }) => {
+      r.left = Math.max(r.left, b.left);
+      r.top = Math.max(r.top, b.top);
+      r.right = Math.min(r.right, b.right);
+      r.bottom = Math.min(r.bottom, b.bottom);
+    };
+    cut(row.getBoundingClientRect());
+    for (let a = row.parentElement; a; a = a.parentElement) {
+      const s = getComputedStyle(a);
+      if (s.overflowX !== "visible" || s.overflowY !== "visible") cut(a.getBoundingClientRect());
+    }
+    const kids = [...row.children]
+      .filter((k) => getComputedStyle(k).display !== "none" && (k as HTMLElement).offsetWidth > 0)
+      .map((k) => ({ el: k as HTMLElement, name: (k as HTMLElement).className || k.tagName, box: k.getBoundingClientRect() }));
+    const problems: string[] = [];
+    for (const k of kids) {
+      // scrollWidth catches text that overflows its own box (a box can fit while its words do not).
+      const textRight = k.box.left + Math.max(k.el.scrollWidth, k.box.width);
+      if (k.box.left < r.left - 0.5 || textRight > r.right + 0.5) {
+        problems.push(`${k.name} is cut off (right ${textRight.toFixed(1)} > visible ${r.right.toFixed(1)})`);
+      }
+    }
+    for (let i = 0; i < kids.length; i++) {
+      for (let j = i + 1; j < kids.length; j++) {
+        const a = kids[i].box;
+        const b = kids[j].box;
+        const overlap = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        const vertical = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        if (overlap > 0.5 && vertical > 0.5) problems.push(`${kids[i].name} overlaps ${kids[j].name} by ${overlap.toFixed(1)}px`);
+      }
+    }
+    return problems;
+  });
+}
+
 async function expectUnavailable(page: Page, count: Locator) {
   await expect(count).toHaveText(UNAVAILABLE);
   await expect(count).toHaveAttribute("data-state", "unavailable");
   await expect(count).toHaveAttribute("title", UNAVAILABLE_TITLE);
   await expect(count).toHaveAttribute("data-loaded", "0");
+  await expect(count).toBeVisible();
+  await expect(page.locator(".panel-vote-row .panel-vote-label")).toBeHidden();
   const row = await page.locator(".panel-vote-row").innerText();
   expect(row).not.toMatch(DASHES);
   expect(row).not.toMatch(/\b0\b/);
+  await expectRowLaidOutCleanly(page);
+}
+
+async function expectNumber(page: Page, count: Locator, text: string) {
+  await expect(count).toHaveText(text);
+  await expect(count).toHaveAttribute("data-loaded", "1");
+  await expect(count).not.toHaveAttribute("data-state", /.*/);
+  await expect(count).not.toHaveAttribute("title", /.*/);
+  await expect(page.locator(".panel-vote-row .panel-vote-label")).toBeVisible();
+  await expect(page.locator(".panel-vote-row .panel-vote-label")).toHaveText(/community votes/i);
+  await expectRowLaidOutCleanly(page);
 }
 
 /** Painted contrast, same measurer as task-10335 (most frequent pixel = background). */
@@ -292,16 +353,22 @@ test.describe("task-10337 panel vote count states", () => {
     const count = await settled(page, before, true);
     await expectUnavailable(page, count);
     await saveArtifact(page.locator(".panel-vote-row"), "votecount-read-error.png");
+
+    // Control for the layout check: the words at the count's own size (18px bold, the first
+    // build of this fix) do not fit the desktop panel, and the check must say so.
+    await page.addStyleTag({
+      content: '.panel-vote-count[data-state="unavailable"] { font-size: 18px !important; font-weight: 700 !important; }',
+    });
+    const problems = await rowLayoutProblems(page);
+    console.log(`[task-10337] layout control at 18px bold: ${JSON.stringify(problems)}`);
+    expect(problems.length).toBeGreaterThan(0);
   });
 
   test("no vote record: a genuine zero renders 0", async ({ page }) => {
     await openExplorer(page, { configured: true, vote: "none" });
     const { before } = await selectNthProduct(page);
     const count = await settled(page, before, true);
-    await expect(count).toHaveText("0");
-    await expect(count).toHaveAttribute("data-loaded", "1");
-    await expect(count).not.toHaveAttribute("data-state", /.*/);
-    await expect(count).not.toHaveAttribute("title", /.*/);
+    await expectNumber(page, count, "0");
     await saveArtifact(page.locator(".panel-vote-row"), "votecount-zero.png");
   });
 
@@ -309,9 +376,7 @@ test.describe("task-10337 panel vote count states", () => {
     await openExplorer(page, { configured: true, vote: { count: 42 } });
     const { before } = await selectNthProduct(page);
     const count = await settled(page, before, true);
-    await expect(count).toHaveText("42");
-    await expect(count).toHaveAttribute("data-loaded", "1");
-    await expect(count).not.toHaveAttribute("data-state", /.*/);
+    await expectNumber(page, count, "42");
     await saveArtifact(page.locator(".panel-vote-row"), "votecount-42.png");
   });
 
@@ -330,9 +395,21 @@ test.describe("task-10337 panel vote count states", () => {
     await page.evaluate(() => { (window as any).__task10337.vote = { count: 5 }; });
     ({ before } = await selectNthProduct(page, 1));
     count = await settled(page, before, true);
-    await expect(count).toHaveText("5");
-    await expect(count).not.toHaveAttribute("data-state", /.*/);
-    await expect(count).not.toHaveAttribute("title", /.*/);
+    await expectNumber(page, count, "5");
+  });
+
+  test("phone width: Unavailable fits the row without overlap", async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 375, height: 812 } });
+    const page = await context.newPage();
+    try {
+      await openExplorer(page, { configured: true, vote: "throw" });
+      const { before } = await selectNthProduct(page);
+      const count = await settled(page, before, true);
+      await expectUnavailable(page, count);
+      await saveArtifact(page.locator(".panel-vote-row"), "votecount-read-error-375.png");
+    } finally {
+      await context.close();
+    }
   });
 
   test("Unavailable paints at 4.5:1 or better", async ({ browser }) => {
