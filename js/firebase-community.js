@@ -278,6 +278,21 @@ function setVoteCountDisplay(el, count) {
   if (!el || typeof count !== "number" || !Number.isFinite(count)) return;
   el.textContent = String(count);
   el.dataset.loaded = "1";
+  if (el.dataset.state === "unavailable") {
+    delete el.dataset.state;
+    el.removeAttribute("title");
+  }
+}
+
+// The count could not be known (no database, read error, or a vote record without a
+// numeric count). Say so in plain words: a failed load is neither zero nor a number,
+// and a placeholder glyph is not a state (empty ≠ zero).
+function setVoteCountUnavailable(el) {
+  if (!el) return;
+  el.textContent = "Unavailable";
+  el.dataset.loaded = "0";
+  el.dataset.state = "unavailable";
+  el.title = "The community vote count could not be loaded";
 }
 
 async function loadAllVoteCounts() {
@@ -405,7 +420,7 @@ window._communityProductSelected = async (productId) => {
 
   // Load real count from Firestore
   if (!db) {
-    if (panelCount) panelCount.textContent = "—";
+    setVoteCountUnavailable(panelCount);
     return;
   }
   try {
@@ -413,15 +428,16 @@ window._communityProductSelected = async (productId) => {
     if (panelCount) {
       if (snap.exists()) {
         const c = snap.data().count;
-        // Real number only; missing count keeps the honest placeholder (empty ≠ zero).
-        if (typeof c === "number") setVoteCountDisplay(panelCount, c);
+        // Real number only; a record without a numeric count is an unknown, not zero.
+        if (typeof c === "number" && Number.isFinite(c)) setVoteCountDisplay(panelCount, c);
+        else setVoteCountUnavailable(panelCount);
       } else {
         // Loaded, no vote doc → genuine zero.
         setVoteCountDisplay(panelCount, 0);
       }
     }
   } catch {
-    if (panelCount) panelCount.textContent = "—";
+    setVoteCountUnavailable(panelCount);
   }
 };
 
