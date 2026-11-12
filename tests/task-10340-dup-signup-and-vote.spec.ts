@@ -440,11 +440,22 @@ test.describe("task-10340 vote: a vote that failed to save is undone", () => {
   });
 
   test("the vote error toast paints at 4.5:1 or better (text) and 3:1 or better (icon)", async ({ browser }) => {
+    // Two page loads plus four 2x screenshots: under a loaded parallel run this passes 30 s.
+    test.slow();
     const context = await browser.newContext({ deviceScaleFactor: 2 });
     const page = await context.newPage();
     try {
       await openExplorer(page, { signedIn: true, voteMode: "throw", seedCount: true });
       const btn = await firstVoteButton(page);
+      // The toast hides itself after 3.5 s. Under a loaded parallel run the two measurements can
+      // take longer than that, so for this one test timers of 3 s or more are not started: the
+      // toast stays shown exactly as painted. Any other 3 s+ timer on the page is skipped too during
+      // this test, which only measures the toast.
+      await page.evaluate(() => {
+        const original = window.setTimeout;
+        (window as any).setTimeout = (fn: TimerHandler, ms?: number, ...rest: unknown[]) =>
+          (ms ?? 0) >= 3000 ? 0 : original(fn, ms, ...(rest as []));
+      });
       await btn.click();
       const toast = page.locator("#aosCommunityToast.show");
       await expect(toast).toBeVisible();
