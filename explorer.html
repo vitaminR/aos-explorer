@@ -296,7 +296,7 @@
         color: var(--text-primary);
       }
       .compare-basket-btn .badge {
-        background: var(--accent-indigo);
+        background: #4f46e5;
         color: white;
         font-size: 10px;
         padding: 1px 6px;
@@ -444,8 +444,8 @@
         transition: all 0.2s;
       }
       .toggle-switch.on {
-        background: var(--accent-indigo);
-        border-color: var(--accent-indigo);
+        background: #4f46e5;
+        border-color: #4f46e5;
       }
       .toggle-switch.on::after {
         left: 16px;
@@ -1505,7 +1505,7 @@
         width: 28px;
         height: 28px;
         border-radius: 7px;
-        background: linear-gradient(135deg, #818cf8 0%, #c084fc 100%);
+        background: linear-gradient(135deg, #4338ca 0%, #6d28d9 100%);
         color: #fff;
         font-weight: 800;
         font-size: 13px;
@@ -1686,6 +1686,7 @@
       }
       .sb-btn.primary:hover {
         background: rgba(129, 140, 248, 0.25);
+        color: #a5b4fc;
       }
       .sb-share-result {
         padding: 10px 14px;
@@ -2268,7 +2269,7 @@
         border-radius: 6px;
         margin: 2px;
         background: rgba(129, 140, 248, 0.12);
-        color: var(--accent-indigo);
+        color: #a5b4fc;
         border: 1px solid rgba(129, 140, 248, 0.25);
       }
       .weekly-chip.removed {
@@ -3214,27 +3215,29 @@
         border-radius: 6px;
         font-weight: 600;
         background: rgba(129, 140, 248, 0.12);
-        color: var(--accent-indigo);
+        color: #a5b4fc;
         border: 1px solid rgba(129, 140, 248, 0.28);
         white-space: nowrap;
         animation: stratum-explore-pulse 2.6s ease-in-out infinite;
         transition:
-          opacity 0.4s ease,
+          border-color 0.4s ease,
           transform 0.3s ease;
         order: -1;
       }
       body[data-toured="1"] .stratum-card:not(.expanded) .stratum-meta::before {
         animation: none;
-        opacity: 0.45;
+        background: rgba(129, 140, 248, 0.08);
+        border-color: rgba(129, 140, 248, 0.2);
         transform: scale(0.94);
       }
       @keyframes stratum-explore-pulse {
         0%,
         100% {
-          opacity: 0.72;
+          border-color: rgba(129, 140, 248, 0.24);
         }
         50% {
-          opacity: 1;
+          border-color: rgba(129, 140, 248, 0.55);
+          box-shadow: 0 0 8px rgba(129, 140, 248, 0.2);
         }
       }
 
@@ -4372,10 +4375,16 @@
           box-shadow: 0 0 18px rgba(129, 140, 248, 0.45);
         }
       }
+      .add-compare-btn:focus-visible {
+        opacity: 1;
+        color: var(--accent-indigo);
+      }
+      .product-card:hover .add-compare-btn:hover,
+      .right-rail.hint-compare-glow .add-compare-btn:hover,
       .add-compare-btn:hover {
-        background: var(--accent-indigo);
+        background: #4f46e5;
         color: white;
-        border-color: var(--accent-indigo);
+        border-color: #4f46e5;
         animation: none;
         box-shadow: 0 0 14px rgba(129, 140, 248, 0.4);
       }
@@ -4403,10 +4412,19 @@
         border-color: rgba(129, 140, 248, 0.25);
         box-shadow: inset 0 0 0 1px rgba(129, 140, 248, 0.15);
       }
+      .product-card:hover .add-compare-btn.added,
+      .right-rail.hint-compare-glow .add-compare-btn.added,
       .add-compare-btn.added {
-        background: var(--accent-indigo);
+        background: #4f46e5;
         color: white;
-        border-color: var(--accent-indigo);
+        border-color: #4f46e5;
+      }
+      .product-card:hover .add-compare-btn.added:hover,
+      .right-rail.hint-compare-glow .add-compare-btn.added:hover,
+      .add-compare-btn.added:hover {
+        background: #4338ca;
+        color: white;
+        border-color: #4338ca;
       }
 
       /* ===== CONFIDENCE BADGE ===== */
@@ -4692,11 +4710,11 @@
         border: none;
       }
       .coach-btn.primary {
-        background: var(--accent-indigo);
+        background: #4f46e5;
         color: white;
       }
       .coach-btn.primary:hover {
-        background: #6366f1;
+        background: #4338ca;
       }
       .coach-btn.ghost {
         background: transparent;
@@ -5507,11 +5525,13 @@
           border-radius: 50%;
           background: linear-gradient(
             135deg,
-            rgba(129, 140, 248, 0.9),
-            rgba(99, 102, 241, 0.9)
+            rgba(67, 56, 202, 0.96),
+            rgba(79, 70, 229, 0.96)
           );
           border: 1px solid rgba(129, 140, 248, 0.5);
           color: #fff;
+          font-family: "Segoe UI Symbol", "Apple Symbols", Arial, sans-serif;
+          font-variant-emoji: text;
           font-size: 22px;
           align-items: center;
           justify-content: center;
@@ -6778,7 +6798,7 @@
       .suggest-modal .strata-checks label:has(input:checked) {
         border-color: var(--accent-indigo);
         background: var(--glow-indigo);
-        color: var(--accent-indigo);
+        color: #a5b4fc !important;
       }
       .suggest-modal .strata-checks input {
         width: auto;
@@ -6809,7 +6829,7 @@
         padding: 8px 22px;
         border-radius: 8px;
         border: none;
-        background: var(--accent-indigo);
+        background: #4f46e5;
         color: white;
         font-size: 12px;
         font-weight: 600;
@@ -6817,7 +6837,7 @@
         transition: all 0.2s;
       }
       .suggest-modal .btn-submit:hover {
-        filter: brightness(1.15);
+        background: #4338ca;
       }
       .suggest-modal .btn-submit:disabled {
         opacity: 0.4;
@@ -7049,7 +7069,7 @@
         left: 16px;
         z-index: 10000;
         padding: 10px 20px;
-        background: var(--accent-indigo);
+        background: #4f46e5;
         color: white;
         font-size: 14px;
         font-weight: 600;
@@ -7589,7 +7609,7 @@
         font-family: inherit;
         flex-shrink: 0;
       }
-      .referral-copy-btn:hover { background: rgba(129,140,248,0.2); }
+      .referral-copy-btn:hover { background: rgba(129,140,248,0.2); color: #a5b4fc; }
       .referral-copy-btn.copied {
         background: rgba(52,211,153,0.12);
         border-color: rgba(52,211,153,0.3);
@@ -9550,7 +9570,7 @@
                   </div>
                   <div
                     class="product-dot"
-                    style="background: #6366f1; color: white"
+                    style="background: #4f46e5; color: white"
                   >
                     PC
                   </div>
@@ -28361,7 +28381,7 @@
           const primHTML = detail.primitives
             .map(
               (p) =>
-                `<span class="primitive-chip" style="display:inline-block;margin:2px 4px;cursor:pointer${p === primKey ? ";background:var(--accent-indigo);color:white" : ""}" onclick="showPrimitive('${p}')">${p}</span>`,
+                `<span class="primitive-chip" style="display:inline-block;margin:2px 4px;cursor:pointer${p === primKey ? ";background:#4f46e5;color:white" : ""}" onclick="showPrimitive('${p}')">${p}</span>`,
             )
             .join("");
           detailPanel.innerHTML = `
@@ -29726,7 +29746,7 @@
               </tbody>
             </table>
             <div style="margin-top:12px;text-align:center">
-              <button onclick="exportCompareMarkdown()" style="padding:6px 16px;border-radius:8px;background:rgba(129,140,248,0.1);border:1px solid rgba(129,140,248,0.3);color:var(--accent-indigo);font-size:12px;cursor:pointer;transition:all 0.2s" onmouseover="this.style.background='rgba(129,140,248,0.2)'" onmouseout="this.style.background='rgba(129,140,248,0.1)'">&#x1F4CB; Copy as Markdown</button>
+              <button onclick="exportCompareMarkdown()" style="padding:6px 16px;border-radius:8px;background:rgba(129,140,248,0.1);border:1px solid rgba(129,140,248,0.3);color:var(--accent-indigo);font-size:12px;cursor:pointer;transition:all 0.2s" onmouseover="this.style.background='rgba(129,140,248,0.2)';this.style.color='#a5b4fc'" onmouseout="this.style.background='rgba(129,140,248,0.1)';this.style.color='var(--accent-indigo)'">&#x1F4CB; Copy as Markdown</button>
             </div>
           `;
       }
