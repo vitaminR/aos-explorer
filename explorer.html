@@ -8206,6 +8206,13 @@
         color: var(--accent-indigo);
       }
       .vote-arrow { font-size: 9px; line-height: 1; }
+      /* task-10350: a vote still saving. Shape, not colour: dashed border and a progress cursor;
+         aria-busy carries the same state to assistive technology. Text colour is unchanged. */
+      .vote-btn.vote-pending,
+      .panel-vote-btn.vote-pending {
+        border-style: dashed;
+        cursor: progress;
+      }
       .vote-nudge {
         position: fixed;
         bottom: 72px;

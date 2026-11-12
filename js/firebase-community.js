@@ -381,7 +381,24 @@ async function loadAllVoteCounts() {
   }
 }
 
+// Products whose vote write is still in flight: one write at a time per product, so fast
+// repeat clicks cannot start a second write or flip the shown state (task-10350).
+const votesInFlight = new Set();
+
+function setVotePending(productId, pending) {
+  const buttons = [document.querySelector(`.vote-btn[data-product-id="${productId}"]`)];
+  const panelBtn = document.getElementById("panelVoteBtn");
+  if (panelBtn && panelBtn.dataset.productId === productId) buttons.push(panelBtn);
+  for (const button of buttons) {
+    if (!button) continue;
+    button.classList.toggle("vote-pending", pending);
+    if (pending) button.setAttribute("aria-busy", "true");
+    else button.removeAttribute("aria-busy");
+  }
+}
+
 async function toggleVote(productId, btn) {
+  if (votesInFlight.has(productId)) return; // a write for this product is still pending
   const wasVoted = !!localVotes[productId];
   const countEl = btn.querySelector(".vote-count");
   const loaded = countEl?.dataset.loaded === "1";
@@ -423,6 +440,8 @@ async function toggleVote(productId, btn) {
     // button, the count and the stored vote back as they were and say so. If only the count
     // update after it fails, the vote itself was saved, so the vote stays (logged as before).
     let voteRecordSaved = false;
+    votesInFlight.add(productId);
+    setVotePending(productId, true);
     try {
       if (wasVoted) {
         await deleteDoc(voteRef);
@@ -457,6 +476,9 @@ async function toggleVote(productId, btn) {
         syncPanelVoteBtn(productId);
         window.showToast("Your vote was not saved. Please try again.", "error");
       }
+    } finally {
+      votesInFlight.delete(productId);
+      setVotePending(productId, false);
     }
   } else if (!currentUser) {
     showVoteNudge();
