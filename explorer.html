@@ -8467,7 +8467,9 @@
       .community-submit-btn {
         padding: 11px 20px;
         border-radius: 10px;
-        background: linear-gradient(135deg, #6366f1, #818cf8);
+        /* task-10355: was #6366f1 to #818cf8 (white label 3.14 to 4.23:1); both stops now keep
+           the white label above 4.5:1 across the whole gradient */
+        background: linear-gradient(135deg, #4338ca, #4f46e5);
         border: none;
         color: white;
         font-size: 14px;
@@ -8488,6 +8490,9 @@
         opacity: 1;
         background: #4338ca;
         cursor: progress;
+        /* task-10355: the enabled button is now this indigo too, so saving also gets a shape cue */
+        outline: 1px dashed rgba(255, 255, 255, 0.7);
+        outline-offset: -5px;
       }
       .community-divider {
         display: flex;
