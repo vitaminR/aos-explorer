@@ -291,11 +291,12 @@ test.describe("task-10340 waitlist: one sign-up, one write", () => {
 
     await reopen(page);
     const btn = page.locator("#waitlistSubmitBtn");
-    await expect(btn).toBeDisabled();
-    await expect(btn).toHaveText("Joining…");
+    // Click first and count writes, so the old code fails on the number that matters (attempts 2).
     await btn.click({ force: true });
     await page.evaluate(() => new Promise((r) => setTimeout(r, 150)));
     expect(await state(page)).toEqual({ attempts: 1, writes: 0 });
+    await expect(btn).toBeDisabled();
+    await expect(btn).toHaveText("Joining…");
 
     await page.evaluate(() => (window as any).__t10340.settle(true));
     await expect(page.locator("#communitySuccessView")).toBeVisible();
@@ -307,7 +308,8 @@ test.describe("task-10340 waitlist: one sign-up, one write", () => {
     await openWaitlist(page);
     await fillAndSubmit(page);
     await expect.poll(async () => (await state(page)).attempts).toBe(1);
-    await page.evaluate(() => (window as any).submitWaitlist(new Event("submit", { cancelable: true })));
+    // Fire and do not await: on the old code the second call would itself wait on a pending write.
+    await page.evaluate(() => { (window as any).submitWaitlist(new Event("submit", { cancelable: true })); });
     await page.evaluate(() => new Promise((r) => setTimeout(r, 150)));
     expect(await state(page)).toEqual({ attempts: 1, writes: 0 });
     await page.evaluate(() => (window as any).__t10340.settle(true));
