@@ -174,7 +174,7 @@ function loadReferralLink(uid) {
   const twitterBtn = document.getElementById("referralTwitterBtn");
   if (twitterBtn) {
     const tweet = encodeURIComponent(
-      `I'm using {a}OS Explorer — the OSI model for AI. Maps every major agentic tool across 7 strata. Check it out: ${url}`
+      `I'm using {a}OS Explorer, the OSI model for AI. Maps every major agentic tool across 7 strata. Check it out: ${url}`
     );
     twitterBtn.onclick = () => window.open(`https://twitter.com/intent/tweet?text=${tweet}`, "_blank");
   }
@@ -281,8 +281,10 @@ function injectVoteButtons() {
     btn.className = "vote-btn" + (localVotes[productId] ? " voted" : "");
     btn.dataset.productId = productId;
     btn.title = localVotes[productId] ? "Remove your vote" : "Upvote this tool";
-    // Empty-vs-zero (Terra QA): never stamp a bare numeral before a count is known.
-    btn.innerHTML = `<span class="vote-arrow">▲</span><span class="vote-count" data-loaded="0">–</span>`;
+    // Empty-vs-zero (Terra QA): never stamp a bare numeral before a count is known; the
+    // card says in words that it is loading until the counts arrive (task-10339).
+    btn.innerHTML = `<span class="vote-arrow">▲</span><span class="vote-count"></span>`;
+    setCardCountState(btn.querySelector(".vote-count"), "loading");
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
       toggleVote(productId, btn);
@@ -291,11 +293,41 @@ function injectVoteButtons() {
   });
 }
 
+// Card vote count states that are not a number, in words (task-10339). A count of zero is
+// the "empty" state: known, but shown as words, never a bare 0 and never a dash.
+const CARD_COUNT_STATES = {
+  loading: { text: "Loading", title: "Loading the community vote count" },
+  empty: { text: "No votes", title: "No community votes yet" },
+  unavailable: { text: "Unavailable", title: "The community vote count could not be loaded" },
+};
+
+function setCardCountState(el, state) {
+  if (!el || !CARD_COUNT_STATES[state]) return;
+  el.textContent = CARD_COUNT_STATES[state].text;
+  el.title = CARD_COUNT_STATES[state].title;
+  el.dataset.state = state;
+  if (state === "empty") {
+    el.dataset.loaded = "1";
+    el.dataset.count = "0";
+  } else {
+    el.dataset.loaded = "0";
+    delete el.dataset.count;
+  }
+}
+
 function setVoteCountDisplay(el, count) {
   if (!el || typeof count !== "number" || !Number.isFinite(count)) return;
+  if (count === 0 && el.classList.contains("vote-count")) {
+    setCardCountState(el, "empty");
+    return;
+  }
   el.textContent = String(count);
   el.dataset.loaded = "1";
-  if (el.dataset.state === "unavailable") {
+  el.dataset.count = String(count);
+  if (el.classList.contains("vote-count")) {
+    delete el.dataset.state;
+    el.removeAttribute("title");
+  } else if (el.dataset.state === "unavailable") {
     delete el.dataset.state;
     el.removeAttribute("title");
     const label = el.parentElement?.querySelector(".panel-vote-label");
@@ -317,21 +349,35 @@ function setVoteCountUnavailable(el) {
   if (label) label.hidden = true;
 }
 
+function setAllCardCountsUnavailable() {
+  document.querySelectorAll(".vote-btn .vote-count").forEach((el) => setCardCountState(el, "unavailable"));
+}
+
 async function loadAllVoteCounts() {
-  if (!db) return;
+  if (!db) {
+    setAllCardCountsUnavailable();
+    return;
+  }
   try {
     const snap = await getDocs(collection(db, "votes"));
-    snap.forEach((d) => {
-      const btn = document.querySelector(`.vote-btn[data-product-id="${d.id}"]`);
-      if (btn) {
-        const el = btn.querySelector(".vote-count");
-        const c = d.data().count;
-        // Only write a numeral when the value is a real number (empty ≠ zero).
-        if (el && typeof c === "number") setVoteCountDisplay(el, c);
+    const counts = new Map();
+    snap.forEach((d) => counts.set(d.id, d.data().count));
+    document.querySelectorAll(".vote-btn[data-product-id]").forEach((btn) => {
+      const el = btn.querySelector(".vote-count");
+      if (!el) return;
+      if (!counts.has(btn.dataset.productId)) {
+        // Loaded, and this tool has no vote record: a genuine zero, shown as words.
+        setVoteCountDisplay(el, 0);
+        return;
       }
+      const c = counts.get(btn.dataset.productId);
+      // Only a real number is a count; anything else is an unknown, not zero (empty ≠ zero).
+      if (typeof c === "number" && Number.isFinite(c)) setVoteCountDisplay(el, c);
+      else setCardCountState(el, "unavailable");
     });
   } catch (err) {
     console.warn("[{a}OS Community] Vote count load error:", err.message);
+    setAllCardCountsUnavailable();
   }
 }
 
@@ -339,14 +385,19 @@ async function toggleVote(productId, btn) {
   const wasVoted = !!localVotes[productId];
   const countEl = btn.querySelector(".vote-count");
   const loaded = countEl?.dataset.loaded === "1";
-  const parsed = parseInt(countEl?.textContent || "", 10);
-  const currentCount = loaded && Number.isFinite(parsed) ? parsed : 0;
+  const known = Number(countEl?.dataset.count);
+  // The count is only adjusted when it is known; a loading or unavailable count keeps its
+  // words instead of showing a made-up number (task-10339).
+  const currentCount = loaded && Number.isFinite(known) ? known : null;
   // What the button showed before the click, so a failed save can put it back (task-10340).
   const before = {
     voted: localVotes[productId],
     title: btn.title,
     countText: countEl?.textContent,
     countLoaded: countEl?.dataset.loaded,
+    countValue: countEl?.dataset.count,
+    countState: countEl?.dataset.state,
+    countTitle: countEl?.getAttribute("title"),
   };
 
   // Optimistic update
@@ -354,12 +405,12 @@ async function toggleVote(productId, btn) {
     delete localVotes[productId];
     btn.classList.remove("voted");
     btn.title = "Upvote this tool";
-    if (countEl) setVoteCountDisplay(countEl, Math.max(0, currentCount - 1));
+    if (countEl && currentCount !== null) setVoteCountDisplay(countEl, Math.max(0, currentCount - 1));
   } else {
     localVotes[productId] = Date.now();
     btn.classList.add("voted");
     btn.title = "Remove your vote";
-    if (countEl) setVoteCountDisplay(countEl, currentCount + 1);
+    if (countEl && currentCount !== null) setVoteCountDisplay(countEl, currentCount + 1);
   }
   localStorage.setItem("aos7_votes", JSON.stringify(localVotes));
   syncPanelVoteBtn(productId);
@@ -391,8 +442,16 @@ async function toggleVote(productId, btn) {
         btn.title = before.title;
         if (countEl) {
           countEl.textContent = before.countText;
-          if (before.countLoaded === undefined) delete countEl.dataset.loaded;
-          else countEl.dataset.loaded = before.countLoaded;
+          for (const [key, value] of [
+            ["loaded", before.countLoaded],
+            ["count", before.countValue],
+            ["state", before.countState],
+          ]) {
+            if (value === undefined) delete countEl.dataset[key];
+            else countEl.dataset[key] = value;
+          }
+          if (before.countTitle === null) countEl.removeAttribute("title");
+          else countEl.title = before.countTitle;
         }
         localStorage.setItem("aos7_votes", JSON.stringify(localVotes));
         syncPanelVoteBtn(productId);
