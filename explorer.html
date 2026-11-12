@@ -8185,7 +8185,8 @@
         border-radius: 6px;
         border: 1px solid var(--border);
         background: var(--bg-elevated);
-        color: var(--text-quaternary);
+        /* task-10353: was --text-quaternary (1.88:1 painted); the count words must reach 4.5:1 */
+        color: var(--text-secondary);
         font-size: 11px;
         font-weight: 600;
         cursor: pointer;
@@ -8195,7 +8196,8 @@
       }
       .vote-btn:hover {
         border-color: rgba(129,140,248,0.3);
-        color: var(--text-secondary);
+        /* one step brighter than rest, so hover still reads as a change */
+        color: var(--text-primary);
         background: var(--bg-card-hover);
       }
       .vote-btn.voted {
