@@ -76,6 +76,7 @@ export class Timestamp {
   toMillis() { return this.ms; }
 }
 export async function getDocs(q) {
+  if (q.kind === "collection" && q.name === "votes" && s.countsPending) return new Promise(() => {});
   if (q.kind === "collection" && q.name === "votes") {
     return snapshot(s.seedCountFor ? [{ id: s.seedCountFor, data: () => ({ count: s.seedCount }) }] : []);
   }
@@ -130,6 +131,7 @@ type Options = {
   voteMode?: string;
   seedCount?: boolean;
   preVoted?: boolean;
+  countsPending?: boolean;
 };
 
 async function openExplorer(page: Page, o: Options) {
@@ -142,6 +144,7 @@ async function openExplorer(page: Page, o: Options) {
       voteMode: opts.voteMode || "ok",
       seedCountFor: localStorage.getItem("t10340_pid"),
       seedCount: opts.seedCount ? 7 : null,
+      countsPending: !!opts.countsPending,
       waitlistAttempts: 0,
       waitlistWrites: 0,
       voteCalls: [],
@@ -403,7 +406,9 @@ test.describe("task-10340 vote: a vote that failed to save is undone", () => {
   });
 
   test("count not loaded yet and the save fails: the placeholder comes back, not a zero", async ({ page }) => {
-    await openExplorer(page, { signedIn: true, voteMode: "throw" });
+    // The counts never arrive (task-10339: an empty read now means a genuine zero, so "not
+    // loaded yet" is a read that is still pending).
+    await openExplorer(page, { signedIn: true, voteMode: "throw", countsPending: true });
     const btn = await firstVoteButton(page);
     const count = btn.locator(".vote-count");
     const placeholder = await count.textContent();
