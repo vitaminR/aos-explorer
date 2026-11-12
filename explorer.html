@@ -8481,6 +8481,14 @@
         box-shadow: 0 4px 18px rgba(99,102,241,0.4);
       }
       .community-submit-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+      /* task-10340 r2: a sign-up that is saving is busy, not unavailable. No fading (the 0.55
+         opacity painted "Joining…" at 2.46:1); a solid darker indigo keeps white text above
+         4.5:1, and the word "Joining…", aria-busy and the progress cursor carry the state. */
+      .community-submit-btn[aria-busy="true"]:disabled {
+        opacity: 1;
+        background: #4338ca;
+        cursor: progress;
+      }
       .community-divider {
         display: flex;
         align-items: center;

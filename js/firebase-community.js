@@ -129,6 +129,8 @@ async function submitWaitlist(event) {
 
   waitlistPending = true;
   btn.disabled = true;
+  // Busy for assistive technology; the pending look itself is in explorer.html (task-10340 r2).
+  btn.setAttribute("aria-busy", "true");
   btn.textContent = "Joining…";
   if (error) {
     error.textContent = "";
@@ -157,6 +159,7 @@ async function submitWaitlist(event) {
     btn.textContent = "Join the Community";
   } finally {
     waitlistPending = false;
+    btn.removeAttribute("aria-busy");
   }
 }
 
