@@ -330,8 +330,9 @@ test.describe("task-10339 styles", () => {
         return { color: s.color, fontSize: s.fontSize, fontWeight: s.fontWeight, lineHeight: s.lineHeight };
       });
       console.log(`[task-10339] card count computed style ${JSON.stringify(style)}`);
-      // Values the base commit renders for the same span (rest state), unchanged by this diff.
-      expect(style).toEqual({ color: "rgba(255, 255, 255, 0.2)", fontSize: "11px", fontWeight: "600", lineHeight: "15.4px" });
+      // task-10339 changed copy only. task-10353 then raised the rest colour on purpose from
+      // --text-quaternary (0.2) to --text-secondary (0.6); size, weight and line height unchanged.
+      expect(style).toEqual({ color: "rgba(255, 255, 255, 0.6)", fontSize: "11px", fontWeight: "600", lineHeight: "15.4px" });
 
       // The words themselves (the span), so the button border and focus ring are not sampled.
       const rest = await painted(page, count);
