@@ -90,8 +90,10 @@ function openCommunityModal() {
     if (formView) formView.style.display = "";
     if (successView) successView.style.display = "none";
     if (referralView) referralView.style.display = "none";
+    // A sign-up still saving keeps its "Joining…" state; re-enabling it here let a second click
+    // start a second write (task-10340).
     const btn = document.getElementById("waitlistSubmitBtn");
-    if (btn) { btn.disabled = false; btn.textContent = "Join the Community"; }
+    if (btn && !waitlistPending) { btn.disabled = false; btn.textContent = "Join the Community"; }
     loadMemberCount();
   }
 }
@@ -114,14 +116,18 @@ async function loadMemberCount() {
 }
 
 // ─── Waitlist form ────────────────────────────────────────────────────────────
+// True while a waitlist write is in flight: one sign-up, one write (task-10340).
+let waitlistPending = false;
+
 async function submitWaitlist(event) {
   event.preventDefault();
   const btn = document.getElementById("waitlistSubmitBtn");
   const error = document.getElementById("waitlistError");
   const email = document.getElementById("waitlistEmail")?.value?.trim();
   const name = document.getElementById("waitlistName")?.value?.trim() || "";
-  if (!email) return;
+  if (!email || waitlistPending) return;
 
+  waitlistPending = true;
   btn.disabled = true;
   btn.textContent = "Joining…";
   if (error) {
@@ -149,6 +155,8 @@ async function submitWaitlist(event) {
     }
     btn.disabled = false;
     btn.textContent = "Join the Community";
+  } finally {
+    waitlistPending = false;
   }
 }
 
@@ -333,6 +341,13 @@ async function toggleVote(productId, btn) {
   const loaded = countEl?.dataset.loaded === "1";
   const parsed = parseInt(countEl?.textContent || "", 10);
   const currentCount = loaded && Number.isFinite(parsed) ? parsed : 0;
+  // What the button showed before the click, so a failed save can put it back (task-10340).
+  const before = {
+    voted: localVotes[productId],
+    title: btn.title,
+    countText: countEl?.textContent,
+    countLoaded: countEl?.dataset.loaded,
+  };
 
   // Optimistic update
   if (wasVoted) {
@@ -353,16 +368,36 @@ async function toggleVote(productId, btn) {
     const voteDocId = `${currentUser.uid}_${productId}`;
     const voteRef = doc(db, "user_votes", voteDocId);
     const countRef = doc(db, "votes", productId);
+    // The user's vote is the user_votes record. If writing it fails, nothing was saved: put the
+    // button, the count and the stored vote back as they were and say so. If only the count
+    // update after it fails, the vote itself was saved, so the vote stays (logged as before).
+    let voteRecordSaved = false;
     try {
       if (wasVoted) {
         await deleteDoc(voteRef);
+        voteRecordSaved = true;
         await setDoc(countRef, { count: increment(-1) }, { merge: true });
       } else {
         await setDoc(voteRef, { uid: currentUser.uid, productId, votedAt: serverTimestamp() });
+        voteRecordSaved = true;
         await setDoc(countRef, { count: increment(1) }, { merge: true });
       }
     } catch (err) {
       console.warn("[{a}OS Community] Vote sync error:", err.message);
+      if (!voteRecordSaved) {
+        if (before.voted) localVotes[productId] = before.voted;
+        else delete localVotes[productId];
+        btn.classList.toggle("voted", !!before.voted);
+        btn.title = before.title;
+        if (countEl) {
+          countEl.textContent = before.countText;
+          if (before.countLoaded === undefined) delete countEl.dataset.loaded;
+          else countEl.dataset.loaded = before.countLoaded;
+        }
+        localStorage.setItem("aos7_votes", JSON.stringify(localVotes));
+        syncPanelVoteBtn(productId);
+        window.showToast("Your vote was not saved. Please try again.", "error");
+      }
     }
   } else if (!currentUser) {
     showVoteNudge();
