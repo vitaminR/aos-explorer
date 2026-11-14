@@ -1823,7 +1823,7 @@
       }
       .score-3 {
         background: rgba(99, 102, 241, 0.22);
-        color: #818cf8;
+        color: #a5b4fc;
       }
       .gap-popover {
         position: fixed;
@@ -3646,7 +3646,7 @@
       }
       .construct-chip:hover {
         border-color: var(--accent-indigo);
-        color: var(--accent-indigo);
+        color: #a5b4fc;
       }
       .construct-chip[data-tip]:hover::after {
         content: attr(data-tip);
@@ -3703,13 +3703,13 @@
       }
       .construct-chip.selected {
         border-color: var(--accent-indigo);
-        color: var(--accent-indigo);
+        color: #a5b4fc;
         background: rgba(129, 140, 248, 0.12);
         box-shadow: 0 0 0 1px rgba(129, 140, 248, 0.25);
       }
       .construct-chip.expanded {
         border-color: var(--accent-indigo);
-        color: var(--accent-indigo);
+        color: #a5b4fc;
         background: rgba(129, 140, 248, 0.1);
       }
       .construct-hover-card {
@@ -3829,7 +3829,7 @@
       .construct-chip.kb-stack-focus {
         background: rgba(129, 140, 248, 0.12);
         border-color: rgba(129, 140, 248, 0.45);
-        color: var(--accent-indigo);
+        color: #a5b4fc;
         box-shadow: 0 0 0 2px rgba(129, 140, 248, 0.12);
       }
 
@@ -4000,11 +4000,11 @@
         color: var(--accent-indigo);
         text-decoration: none;
         cursor: pointer;
-        opacity: 0.8;
-        transition: opacity 0.15s;
+        opacity: 1;
+        transition: color 0.15s;
         line-height: 1;
       }
-      .right-rail-home:hover { opacity: 1; }
+      .right-rail-home:hover { color: #a5b4fc; }
       .right-rail-context {
         font-size: 11px;
         font-weight: 600;
@@ -35469,6 +35469,10 @@
         l2: "#10b981",
         l1: "#64748b",
       };
+      const STRATUM_TEXT_COLORS_SB = {
+        ...STRATUM_COLORS_SB,
+        l6: "#818cf8",
+      };
       const STRATUM_NAMES_SB = {
         l7: "S7 Experience",
         l6: "S6 Governance",
@@ -35678,6 +35682,7 @@
         const primaryMatch = primary.match(/[SL]([1-7])/i);
         const fitLid = primaryMatch ? "l" + primaryMatch[1] : null;
         const fitColor = fitLid ? STRATUM_COLORS_SB[fitLid] : "#818cf8";
+        const fitTextColor = !fitLid || fitLid === "l6" ? "#a5b4fc" : STRATUM_TEXT_COLORS_SB[fitLid];
         const axis = d.axisRoles || "";
         const strengths = [];
         const watchOuts = [];
@@ -35714,7 +35719,7 @@
             <div class="sb-ds-sub">${esc(hero.subtitle || d.type || "")}</div>
           </div>
           <div class="sb-ds-meta">
-            ${primary ? `<span class="sb-ds-pill" style="background:${fitColor}22;border-color:${fitColor}66;color:${fitColor}">Best fit: ${esc(primary)}</span>` : ""}
+            ${primary ? `<span class="sb-ds-pill" style="background:${fitColor}22;border-color:${fitColor}66;color:${fitTextColor}">Best fit: ${esc(primary)}</span>` : ""}
             ${conf !== null ? `<span class="sb-ds-pill">Confidence ${conf}%</span>` : ""}
             ${d.deployment ? `<span class="sb-ds-pill">${esc(d.deployment)}</span>` : ""}
             ${d.license ? `<span class="sb-ds-pill">${esc(d.license)}</span>` : ""}
@@ -35816,6 +35821,7 @@
         if (!canvas) return;
         canvas.innerHTML = STRATUM_ORDER_SB.map((stratumId) => {
           const color = STRATUM_COLORS_SB[stratumId];
+          const textColor = STRATUM_TEXT_COLORS_SB[stratumId];
           const name = STRATUM_NAMES_SB[stratumId];
           const t = STRATUM_TARGETS_SB[stratumId] || { why: "" };
           const dot = t.why
@@ -35835,7 +35841,7 @@
             })
             .join("");
           return `<div class="sb-stratum-col">
-            <div class="sb-stratum-head" style="color:${color};border-color:${color}40;background:${color}15;">${name}${dot}</div>
+            <div class="sb-stratum-head" style="color:${textColor};border-color:${color}40;background:${color}15;">${name}${dot}</div>
             <div class="sb-drop-zone" data-stratum="${stratumId}"
               ondrop="sbDropOnStratum(event,'${stratumId}')"
               ondragover="sbDragoverLayer(event,'${stratumId}')"
@@ -35979,7 +35985,7 @@
             .trim()
             .replace(/"/g, "&quot;");
           return `<div class="sb-gap-row">
-            <span class="sb-gap-label" style="color:${STRATUM_COLORS_SB[lid]}">${STRATUM_NAMES_SB[lid].replace(/^[SL][1-7] /, "")}<span class="help-dot" title="${tip}">?</span></span>
+            <span class="sb-gap-label" style="color:${STRATUM_TEXT_COLORS_SB[lid]}">${STRATUM_NAMES_SB[lid].replace(/^[SL][1-7] /, "")}<span class="help-dot" title="${tip}">?</span></span>
             <span class="sb-gap-pill ${pillClass}">${info.label}</span>
           </div>`;
         }).join("");
@@ -36241,7 +36247,7 @@
         // Header row
         html += `<div class="gap-map-header-cell" style="background:var(--bg-surface)">Use Case</div>`;
         strata.forEach((lid) => {
-          html += `<div class="gap-map-header-cell" style="color:${STRATUM_COLORS_SB[lid]}">${strataLabels[lid]}</div>`;
+          html += `<div class="gap-map-header-cell" style="color:${STRATUM_TEXT_COLORS_SB[lid]}">${strataLabels[lid]}</div>`;
         });
         // Data rows
         GAP_MAP_USE_CASES.forEach((uc) => {
