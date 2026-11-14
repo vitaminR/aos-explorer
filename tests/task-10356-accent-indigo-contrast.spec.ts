@@ -47,7 +47,17 @@ export class Timestamp {
   static fromMillis(ms) { return new Timestamp(ms); }
   toMillis() { return this.ms; }
 }
-export async function getDocs() { return snapshot([]); }
+export async function getDocs(q) {
+  if (q && q.name === "activity" && window.__t10356ActivityDemo) {
+    return snapshot([
+      {
+        id: "act-1",
+        data: () => ({ type: "Added", title: "Demo Tool", description: "Added", timestamp: Date.now() }),
+      },
+    ]);
+  }
+  return snapshot([]);
+}
 export async function getDoc(ref) { return { id: ref.id, exists: () => false, data: () => undefined }; }
 export async function getCountFromServer() { return { data: () => ({ count: 0 }) }; }
 export async function setDoc() {}
@@ -154,7 +164,7 @@ async function measureLocator(page: Page, locator: Locator, opts: MeasureOpts = 
       })
     ).toString("base64");
   } else {
-    png = (await locator.screenshot({ animations: "disabled" })).toString("base64");
+    png = (await locator.screenshot({ animations: "disabled", timeout: 8000 })).toString("base64");
   }
 
   const meta = await locator.evaluate((el, pseudo) => {
@@ -644,7 +654,7 @@ test.describe("task-10356 accent-indigo consumer contrast audit and fix", () => 
             id: "explorer:add-compare-unselected",
             file: "explorer.html",
             line: "4375-4391",
-            selector: ".add-compare-btn (card hovered)",
+            selector: ".add-compare-btn [card-hovered]",
             kind: "normal-text",
             threshold: 4.5,
           },
@@ -661,7 +671,7 @@ test.describe("task-10356 accent-indigo consumer contrast audit and fix", () => 
             id: "explorer:add-compare-added",
             file: "explorer.html",
             line: "4416-4429",
-            selector: ".add-compare-btn.added",
+            selector: ".add-compare-btn.added [card-hovered]",
             kind: "normal-text",
             threshold: 4.5,
           },
@@ -891,7 +901,109 @@ test.describe("task-10356 accent-indigo consumer contrast audit and fix", () => 
             { hover: hdStates.hover, active: hdStates.active },
           );
         }
-        await page.evaluate(() => (window as any).closeStackBuilder());
+        // S6 Governance stratum header, gap row label, and product datasheet pill in Stack Builder
+        await page.evaluate(`(() => {
+          const s6Pid = (typeof PRODUCT_DETAILS !== "undefined" && Object.entries(PRODUCT_DETAILS).find(([k, d]) => /S6|L6/i.test(d.primary || ""))?.[0]) || "guardrails-ai";
+          window.__t10356S6Pid = s6Pid;
+          addToStackStratum(s6Pid, "l6");
+          _populateSbDatasheet(s6Pid);
+        })()`);
+        await page.waitForTimeout(150);
+        const sbHeadS6 = page.locator("#stackBuilderOverlay .sb-stratum-head").nth(1);
+        await sbHeadS6.evaluate((el) => {
+          const d = el.querySelector(".help-dot") as HTMLElement | null;
+          if (d) d.style.display = "none";
+        });
+        record(
+          {
+            id: "explorer:sb-stratum-head-s6",
+            file: "explorer.html",
+            line: "35472-35475, 35844",
+            selector: ".sb-stratum-head [S6 Governance]",
+            kind: "normal-text",
+            threshold: 4.5,
+          },
+          await measureFourStates(page, sbHeadS6),
+        );
+        await sbHeadS6.evaluate((el) => {
+          const d = el.querySelector(".help-dot") as HTMLElement | null;
+          if (d) d.style.display = "";
+        });
+        const sbGapS6 = page.locator("#stackBuilderOverlay .sb-gap-label").nth(1);
+        await sbGapS6.evaluate((el) => {
+          const d = el.querySelector(".help-dot") as HTMLElement | null;
+          if (d) d.style.display = "none";
+        });
+        record(
+          {
+            id: "explorer:sb-gap-label-s6",
+            file: "explorer.html",
+            line: "35472-35475, 35988",
+            selector: ".sb-gap-label [S6 Governance]",
+            kind: "normal-text",
+            threshold: 4.5,
+          },
+          await measureFourStates(page, sbGapS6),
+        );
+        await sbGapS6.evaluate((el) => {
+          const d = el.querySelector(".help-dot") as HTMLElement | null;
+          if (d) d.style.display = "";
+        });
+        await page.evaluate(`(() => { _populateSbDatasheet(window.__t10356S6Pid || "guardrails-ai"); })()`);
+        await page.waitForTimeout(100);
+        record(
+          {
+            id: "explorer:sb-ds-pill-s6",
+            file: "explorer.html",
+            line: "35683, 35722",
+            selector: "#sbDatasheet .sb-ds-pill [Best fit: S6]",
+            kind: "normal-text",
+            threshold: 4.5,
+          },
+          await measureFourStates(page, page.locator("#sbDatasheet .sb-ds-pill").first()),
+        );
+        await page.evaluate(`(() => { removeFromStackStratum(window.__t10356S6Pid || "guardrails-ai", "l6"); closeStackBuilder(); })()`);
+
+        // Insights / Gap Map: .score-3 on BOTH grid cell (:36256) and legend (:36266), plus S6 Gov header (:36250)
+        await page.evaluate(() => (window as any).openInsights());
+        await page.waitForTimeout(200);
+        const score3Cell = page.locator('.gap-map-cell[data-score="3"]').first();
+        const score3GridDot = score3Cell.locator(".score-dot.score-3");
+        record(
+          {
+            id: "explorer:insights-gap-score-3-grid",
+            file: "explorer.html",
+            line: "1824-1827, 36262",
+            selector: '.gap-map-cell[data-score="3"] .score-dot.score-3',
+            kind: "normal-text",
+            threshold: 4.5,
+          },
+          await measureFourStates(page, score3GridDot, { interactiveLocator: score3Cell }),
+        );
+        const score3LegendDot = page.locator("#insightsBody .score-dot.score-3").last();
+        record(
+          {
+            id: "explorer:insights-gap-score-3-legend",
+            file: "explorer.html",
+            line: "1824-1827, 36272",
+            selector: "#insightsBody .score-dot.score-3 [legend]",
+            kind: "normal-text",
+            threshold: 4.5,
+          },
+          await measureFourStates(page, score3LegendDot),
+        );
+        record(
+          {
+            id: "explorer:insights-gap-header-s6",
+            file: "explorer.html",
+            line: "35472-35475, 36250",
+            selector: ".gap-map-header-cell [S6 Gov]",
+            kind: "normal-text",
+            threshold: 4.5,
+          },
+          await measureFourStates(page, page.locator(".gap-map-header-cell").nth(2)),
+        );
+        await page.evaluate(() => (window as any).closeInsights());
 
         // Community modal waitlist button (AC4) + Referral copy button
         await page.evaluate(() => (window as any).openCommunityModal());
@@ -986,7 +1098,33 @@ test.describe("task-10356 accent-indigo consumer contrast audit and fix", () => 
           },
           await measureFourStates(page, page.locator(".cl-version-badge").first()),
         );
-        await page.evaluate(() => (window as any).closeChangelog());
+        // Latent .cl-tag.fixed (0 natural entries in CHANGELOG_ENTRIES; mounted inside #changelogOverlay to verify painted ratio)
+        await page.evaluate(() => {
+          const host = document.querySelector("#changelogOverlay .cl-entry") || document.querySelector("#changelogOverlay");
+          if (host) {
+            const sp = document.createElement("span");
+            sp.id = "__t10356ClTagFixed";
+            sp.className = "cl-tag fixed";
+            sp.textContent = "FIXED";
+            host.prepend(sp);
+          }
+        });
+        await page.waitForTimeout(100);
+        record(
+          {
+            id: "explorer:cl-tag-fixed-latent",
+            file: "explorer.html",
+            line: "2077-2080",
+            selector: ".cl-tag.fixed [latent in CHANGELOG_ENTRIES]",
+            kind: "normal-text",
+            threshold: 4.5,
+          },
+          await measureFourStates(page, page.locator("#__t10356ClTagFixed")),
+        );
+        await page.evaluate(() => {
+          document.getElementById("__t10356ClTagFixed")?.remove();
+          (window as any).closeChangelog();
+        });
 
         await page.evaluate(() => (window as any).openWeekly());
         await page.waitForTimeout(200);
@@ -1116,9 +1254,273 @@ test.describe("task-10356 accent-indigo consumer contrast audit and fix", () => 
           if (up) up.style.display = "none";
           (window as any).closePanel?.();
           (window as any).closeDetail?.();
+          (window as any).deselectProduct?.();
+          (window as any).clearSelection?.();
+          document.querySelectorAll(".dimmed").forEach((el) => el.classList.remove("dimmed"));
           document.documentElement.style.scrollBehavior = "auto"; window.scrollTo({ top: 0, left: 0, behavior: "instant" as ScrollBehavior });
         });
         await page.waitForTimeout(150);
+
+        // Right rail home link, filter dropdown .fd-option.selected, .hint-chip:hover, construct-chip states,
+        // .primitive-breakdown-count, #primModal .prim-tool-chip, .vote-nudge button, .activity-type-badge, and Golden Path
+        const rrHome = page.locator(".right-rail-home").first();
+        if ((await rrHome.count()) > 0 && (await rrHome.isVisible())) {
+          record(
+            {
+              id: "explorer:right-rail-home",
+              file: "explorer.html",
+              line: "3995-4007",
+              selector: ".right-rail-home",
+              kind: "normal-text",
+              threshold: 4.5,
+            },
+            await measureFourStates(page, rrHome),
+          );
+        }
+
+        // .filter-dropdown .fd-option.selected
+        await page.evaluate(() => {
+          const btn = document.querySelector(".filter-pill") as HTMLElement | null;
+          btn?.click();
+          const opt = document.querySelector(".filter-dropdown.open .fd-option") as HTMLElement | null;
+          opt?.classList.add("selected");
+        });
+        await page.waitForTimeout(120);
+        const fdSel = page.locator(".filter-dropdown.open .fd-option.selected").first();
+        if ((await fdSel.count()) > 0 && (await fdSel.isVisible())) {
+          record(
+            {
+              id: "explorer:fd-option-selected",
+              file: "explorer.html",
+              line: "6392-6394",
+              selector: ".filter-dropdown .fd-option.selected",
+              kind: "normal-text",
+              threshold: 4.5,
+            },
+            await measureFourStates(page, fdSel),
+          );
+        }
+        await page.evaluate(() => {
+          document.querySelector(".filter-dropdown.open .fd-option.selected")?.classList.remove("selected");
+          document.querySelector(".filter-dropdown.open")?.classList.remove("open");
+        });
+
+        // .hint-chip:hover (hover/active only; rest uses secondary neutral text)
+        const hintChip = page.locator(".hint-chip:visible").first();
+        if ((await hintChip.count()) > 0 && (await hintChip.isVisible())) {
+          const hcStates = await measureFourStates(page, hintChip);
+          record(
+            {
+              id: "explorer:hint-chip-hover",
+              file: "explorer.html",
+              line: "7012-7015",
+              selector: ".hint-chip:hover",
+              kind: "normal-text",
+              threshold: 4.5,
+            },
+            { hover: hcStates.hover, active: hcStates.active },
+          );
+        }
+
+        // #l6 .construct-chip states (.selected pure tint + .has-primitives .selected / .expanded / .kb-stack-focus) + .primitive-breakdown-count
+        await page.evaluate(() => {
+          const l6 = document.getElementById("l6");
+          if (l6 && !l6.classList.contains("expanded")) (l6.querySelector(".stratum-header") as HTMLElement | null)?.click();
+          (l6?.querySelector(".substrate-item") as HTMLElement | null)?.click();
+        });
+        await page.waitForTimeout(200);
+        const l6Chip = page.locator("#l6 .construct-chip:visible").first();
+        if ((await l6Chip.count()) > 0) {
+          await l6Chip.evaluate((el) => {
+            el.classList.remove("has-primitives", "expanded", "kb-stack-focus");
+            el.classList.add("selected");
+          });
+          record(
+            {
+              id: "explorer:construct-chip-selected-pure",
+              file: "explorer.html",
+              line: "3704-3708",
+              selector: ".construct-chip.selected [pure tint]",
+              kind: "normal-text",
+              threshold: 4.5,
+            },
+            await measureFourStates(page, l6Chip),
+          );
+          await l6Chip.evaluate((el) => {
+            el.classList.add("has-primitives");
+          });
+          record(
+            {
+              id: "explorer:construct-chip-selected",
+              file: "explorer.html",
+              line: "3704-3708, 3958-3965",
+              selector: ".construct-chip.has-primitives.selected",
+              kind: "normal-text",
+              threshold: 4.5,
+            },
+            await measureFourStates(page, l6Chip),
+          );
+          await l6Chip.evaluate((el) => {
+            el.classList.remove("selected");
+            el.classList.add("kb-stack-focus");
+          });
+          record(
+            {
+              id: "explorer:construct-chip-kb-focus",
+              file: "explorer.html",
+              line: "3829-3834, 3958-3965",
+              selector: ".construct-chip.has-primitives.kb-stack-focus",
+              kind: "normal-text",
+              threshold: 4.5,
+            },
+            await measureFourStates(page, l6Chip),
+          );
+          await l6Chip.evaluate((el) => {
+            el.classList.remove("kb-stack-focus");
+            (el as HTMLElement).click();
+          });
+          await page.waitForTimeout(200);
+          record(
+            {
+              id: "explorer:construct-chip-expanded",
+              file: "explorer.html",
+              line: "3823-3827, 3958-3965",
+              selector: ".construct-chip.has-primitives.expanded",
+              kind: "normal-text",
+              threshold: 4.5,
+            },
+            await measureFourStates(page, l6Chip),
+          );
+          const pbc = page.locator(".primitive-panel.visible .primitive-breakdown-count").first();
+          if ((await pbc.count()) > 0 && (await pbc.isVisible())) {
+            record(
+              {
+                id: "explorer:primitive-breakdown-count",
+                file: "explorer.html",
+                line: "3919-3925",
+                selector: ".primitive-panel.visible .primitive-breakdown-count",
+                kind: "normal-text",
+                threshold: 4.5,
+              },
+              await measureFourStates(page, pbc),
+            );
+          }
+        }
+
+        // #primModal .prim-tool-chip
+        await page.evaluate(() => (window as any).showPrimitive("capability_tags"));
+        await page.waitForTimeout(200);
+        const primToolChip = page.locator("#primModal .prim-tool-chip").first();
+        if ((await primToolChip.count()) > 0 && (await primToolChip.isVisible())) {
+          record(
+            {
+              id: "explorer:prim-tool-chip",
+              file: "explorer.html",
+              line: "2849-2858",
+              selector: "#primModal .prim-tool-chip",
+              kind: "normal-text",
+              threshold: 4.5,
+            },
+            await measureFourStates(page, primToolChip),
+          );
+        }
+        await page.evaluate(() => (window as any).closePrimModal?.());
+
+        // .vote-nudge button (exact #voteNudge.vote-nudge markup from _showWatchNudge() at explorer.html:34846-34849 without 4s auto-remove race)
+        await page.evaluate(() => {
+          document.getElementById("voteNudge")?.remove();
+          const n = document.createElement("div");
+          n.id = "voteNudge";
+          n.className = "vote-nudge";
+          n.innerHTML = 'Sign in to get notified when watched strata change &nbsp;<button type="button">Join free</button>';
+          document.body.appendChild(n);
+        });
+        await page.waitForTimeout(100);
+        const voteNudgeBtn = page.locator("#voteNudge.vote-nudge button").first();
+        if ((await voteNudgeBtn.count()) > 0 && (await voteNudgeBtn.isVisible())) {
+          record(
+            {
+              id: "explorer:vote-nudge-btn",
+              file: "explorer.html",
+              line: "8255-8264",
+              selector: ".vote-nudge button",
+              kind: "normal-text",
+              threshold: 4.5,
+            },
+            await measureFourStates(page, voteNudgeBtn),
+          );
+        }
+        await page.evaluate(() => document.getElementById("voteNudge")?.remove());
+
+        // .activity-type-badge (rendered by window.renderRecentActivity, matching task-10335 feed mount)
+        await page.evaluate(async () => {
+          (window as any).__t10356ActivityDemo = true;
+          const section = document.createElement("section");
+          section.id = "communityActivityFeed";
+          section.style.cssText =
+            "position:fixed;top:16px;left:16px;width:560px;z-index:2147483000;background:var(--bg-primary, #0b0d12);padding:12px;";
+          document.body.appendChild(section);
+          await (window as any).renderRecentActivity("communityActivityFeed");
+        });
+        await page.waitForTimeout(150);
+        const actBadge = page.locator("#communityActivityFeed .activity-type-badge").first();
+        if ((await actBadge.count()) > 0 && (await actBadge.isVisible())) {
+          record(
+            {
+              id: "explorer:activity-type-badge",
+              file: "explorer.html",
+              line: "8319-8330",
+              selector: "#communityActivityFeed .activity-type-badge",
+              kind: "normal-text",
+              threshold: 4.5,
+            },
+            await measureFourStates(page, actBadge, {
+              interactiveLocator: page.locator("#communityActivityFeed .activity-item").first(),
+            }),
+          );
+        }
+        await page.evaluate(() => {
+          (window as any).__t10356ActivityDemo = false;
+          document.getElementById("communityActivityFeed")?.remove();
+        });
+
+        // Golden Path mode pill (unselected inline var(--accent-indigo)) + .meta-card-why
+        const gpBtn = page.locator('.mode-pill[data-label="Golden Path"]').first();
+        if ((await gpBtn.count()) > 0 && (await gpBtn.isVisible())) {
+          record(
+            {
+              id: "explorer:golden-path-pill",
+              file: "explorer.html",
+              line: "8768",
+              selector: '.mode-pill[data-label="Golden Path"] [unselected]',
+              kind: "normal-text",
+              threshold: 4.5,
+            },
+            await measureFourStates(page, gpBtn),
+          );
+          await gpBtn.evaluate((el) => (el as HTMLElement).click());
+          await page.waitForTimeout(200);
+          const mcw = page.locator(".meta-card-why:visible").first();
+          if ((await mcw.count()) > 0 && (await mcw.isVisible())) {
+            record(
+              {
+                id: "explorer:meta-card-why",
+                file: "explorer.html",
+                line: "6941-6946",
+                selector: ".meta-card-why",
+                kind: "normal-text",
+                threshold: 4.5,
+              },
+              await measureFourStates(page, mcw),
+            );
+          }
+          await page.evaluate(() => {
+            (document.querySelector('.mode-pill[data-label="Taxonomy"]') as HTMLElement | null)?.click();
+            document.documentElement.style.scrollBehavior = "auto";
+            window.scrollTo({ top: 0, left: 0, behavior: "instant" as ScrollBehavior });
+          });
+          await page.waitForTimeout(150);
+        }
 
         for (const surf of ["studio", "hybrid", "glass"] as const) {
           await page.evaluate((s) => (window as any).setSurface(s), surf);
@@ -1278,6 +1680,111 @@ test.describe("task-10356 accent-indigo consumer contrast audit and fix", () => 
           },
           await measureFourStates(page, page.locator(".saved-stack-chip.active").first()),
         );
+        record(
+          {
+            id: "build:rank-divider-label",
+            file: "build.html",
+            line: "307-315",
+            selector: ".rank-divider-label",
+            kind: "normal-text",
+            threshold: 4.5,
+          },
+          await measureFourStates(page, page.locator(".rank-divider-label").first(), {
+            forceMode: "gradient",
+            parentLocator: page.locator(".rank-divider").first(),
+          }),
+        );
+        record(
+          {
+            id: "build:sz-tag-s4",
+            file: "build.html",
+            line: "518-526, 610-612",
+            selector: '.stratum-zone[data-stratum="S4"] .sz-tag',
+            kind: "normal-text",
+            threshold: 4.5,
+          },
+          await measureFourStates(page, page.locator('.stratum-zone[data-stratum="S4"] .sz-tag').first()),
+        );
+        const buildBackLink = await measureFourStates(page, page.locator(".back-link").first());
+        record(
+          {
+            id: "build:back-link-hover",
+            file: "build.html",
+            line: "109-111",
+            selector: ".back-link:hover",
+            kind: "normal-text",
+            threshold: 4.5,
+          },
+          { hover: buildBackLink.hover, active: buildBackLink.active },
+        );
+        record(
+          {
+            id: "build:top-bar-brand-a",
+            file: "build.html",
+            line: "117-120",
+            selector: ".top-bar h1 .brand-a (18px/700 large text)",
+            kind: "large-text",
+            threshold: 3.0,
+          },
+          await measureFourStates(page, page.locator(".top-bar h1 .brand-a").first(), {
+            forceMode: "gradient",
+            parentLocator: page.locator(".top-bar").first(),
+          }),
+        );
+        record(
+          {
+            id: "build:rank-kicker",
+            file: "build.html",
+            line: "136-143",
+            selector: ".rank-kicker",
+            kind: "normal-text",
+            threshold: 4.5,
+          },
+          await measureFourStates(page, page.locator(".rank-kicker").first(), {
+            forceMode: "gradient",
+            parentLocator: page.locator(".pyramid-section").first(),
+          }),
+        );
+        record(
+          {
+            id: "build:rank-title-brand-a",
+            file: "build.html",
+            line: "151-154",
+            selector: ".rank-title .brand-a (28px/800 large text)",
+            kind: "large-text",
+            threshold: 3.0,
+          },
+          await measureFourStates(page, page.locator(".rank-title .brand-a").first(), {
+            forceMode: "gradient",
+            parentLocator: page.locator(".pyramid-section").first(),
+          }),
+        );
+        record(
+          {
+            id: "build:mapper-score-label",
+            file: "build.html",
+            line: "480-487",
+            selector: ".mapper-score",
+            kind: "normal-text",
+            threshold: 4.5,
+          },
+          await measureFourStates(page, page.locator(".mapper-score").first(), { clipWidth: 66 }),
+        );
+        const buildStackBtn = await measureFourStates(
+          page,
+          page.locator(".stack-btn:not(.primary):not(.danger)").first(),
+        );
+        record(
+          {
+            id: "build:stack-btn-hover",
+            file: "build.html",
+            line: "665-668",
+            selector: ".stack-btn:hover",
+            kind: "normal-text",
+            threshold: 4.5,
+          },
+          { hover: buildStackBtn.hover, active: buildStackBtn.active },
+        );
       } finally {
         await ctx.close();
       }
@@ -1327,7 +1834,7 @@ test.describe("task-10356 accent-indigo consumer contrast audit and fix", () => 
             id: "index:add-compare-unselected",
             file: "index.html",
             line: "1532-1548",
-            selector: ".add-compare-btn (card hovered)",
+            selector: ".add-compare-btn [card-hovered]",
             kind: "normal-text",
             threshold: 4.5,
           },
@@ -1344,7 +1851,7 @@ test.describe("task-10356 accent-indigo consumer contrast audit and fix", () => 
             id: "index:add-compare-added",
             file: "index.html",
             line: "1557-1570",
-            selector: ".add-compare-btn.added",
+            selector: ".add-compare-btn.added [card-hovered]",
             kind: "normal-text",
             threshold: 4.5,
           },
@@ -1430,6 +1937,47 @@ test.describe("task-10356 accent-indigo consumer contrast audit and fix", () => 
           }),
         );
         await page.evaluate(() => document.getElementById("__t10356IdxToggle")?.remove());
+
+        // index.html #l6 .construct-chip.kb-stack-focus and #primModal .prim-tool-chip
+        await page.evaluate(() => {
+          const l6 = document.getElementById("l6");
+          if (l6 && !l6.classList.contains("expanded")) (l6.querySelector(".stratum-header") as HTMLElement | null)?.click();
+          (l6?.querySelector(".substrate-item") as HTMLElement | null)?.click();
+        });
+        await page.waitForTimeout(200);
+        const idxConstructChip = page.locator("#l6 .construct-chip:visible").first();
+        if ((await idxConstructChip.count()) > 0) {
+          await idxConstructChip.evaluate((el) => el.classList.add("kb-stack-focus"));
+          record(
+            {
+              id: "index:construct-chip-kb-focus",
+              file: "index.html",
+              line: "1309-1314",
+              selector: "#l6 .construct-chip.kb-stack-focus",
+              kind: "normal-text",
+              threshold: 4.5,
+            },
+            await measureFourStates(page, idxConstructChip),
+          );
+          await idxConstructChip.evaluate((el) => el.classList.remove("kb-stack-focus"));
+        }
+        await page.evaluate(() => (window as any).showPrimitive?.("capability_tags"));
+        await page.waitForTimeout(200);
+        const idxPrimToolChip = page.locator("#primModal .prim-tool-chip").first();
+        if ((await idxPrimToolChip.count()) > 0 && (await idxPrimToolChip.isVisible())) {
+          record(
+            {
+              id: "index:prim-tool-chip",
+              file: "index.html",
+              line: "866-875",
+              selector: "#primModal .prim-tool-chip",
+              kind: "normal-text",
+              threshold: 4.5,
+            },
+            await measureFourStates(page, idxPrimToolChip),
+          );
+        }
+        await page.evaluate(() => (window as any).closePrimModal?.());
       } finally {
         await ctx.close();
       }
@@ -1541,6 +2089,14 @@ test.describe("task-10356 accent-indigo consumer contrast audit and fix", () => 
     const suggestSubmit = rows.find((r) => r.id === "explorer:suggest-submit")!;
     expect(suggestSubmit, "suggest-submit row recorded").toBeTruthy();
     expect(suggestSubmit.states.rest.ratio, "suggest-modal .btn-submit rest contrast").toBeGreaterThanOrEqual(4.5);
+
+    // Assert F-10356-01 (.score-3 on gap-map grid) explicitly second so r1 export d946c30 fails right at 4.44:1!
+    const score3GridRow = rows.find((r) => r.id === "explorer:insights-gap-score-3-grid")!;
+    expect(score3GridRow, "insights-gap-score-3-grid row recorded").toBeTruthy();
+    expect(
+      score3GridRow.states.rest.ratio,
+      '.gap-map-cell[data-score="3"] .score-dot.score-3 rest contrast',
+    ).toBeGreaterThanOrEqual(4.5);
 
     for (const row of rows) {
       for (const [stateName, sample] of Object.entries(row.states)) {
@@ -1765,6 +2321,90 @@ test.describe("task-10356 accent-indigo consumer contrast audit and fix", () => 
       const oldUp = await measureLocator(page, upBtn);
       console.log(`[task-10356] control 4 (fingerprint.html .update-btn:hover old #818cf8): ${oldUp.ratio.toFixed(2)}:1`);
       expect(oldUp.ratio).toBeLessThan(4.5);
+
+      // Control 5 (F-10356-01): explorer.html .gap-map-cell[data-score="3"] .score-dot.score-3 forced back to r1 #818cf8 -> 4.44:1 (< 4.5:1)
+      await page.goto(`http://${HOST}/explorer.html`, { waitUntil: "domcontentloaded" });
+      await page.waitForFunction(() => (window as any).__t10356AuthReady === true);
+      await page.evaluate(() => (window as any).openInsights());
+      const score3Dot = page.locator('.gap-map-cell[data-score="3"] .score-dot.score-3').first();
+      await expect(score3Dot).toBeVisible();
+      const beforeS3 = await score3Dot.evaluate((el) => getComputedStyle(el).color);
+      await score3Dot.evaluate((el) => {
+        (el as HTMLElement).style.transition = "none";
+        (el as HTMLElement).style.color = "#818cf8";
+      });
+      const afterS3 = await score3Dot.evaluate((el) => getComputedStyle(el).color);
+      expect(afterS3, "control 5 changed .score-dot.score-3 color").not.toBe(beforeS3);
+      const oldS3 = await measureLocator(page, score3Dot);
+      console.log(`[task-10356] control 5 (.score-dot.score-3 r1 #818cf8 on grid): ${oldS3.ratio.toFixed(2)}:1`);
+      expect(oldS3.ratio).toBeCloseTo(4.44, 1);
+      expect(oldS3.ratio).toBeLessThan(4.5);
+      await page.evaluate(() => (window as any).closeInsights());
+
+      // Control 6: Stack Builder #sbDatasheet .sb-ds-pill[S6] forced back to #6366f1 -> 3.62:1 (< 4.5:1)
+      await page.evaluate(`(() => {
+        openStackBuilder();
+        const s6Pid = (typeof PRODUCT_DETAILS !== "undefined" && Object.entries(PRODUCT_DETAILS).find(([k, d]) => /S6|L6/i.test(d.primary || ""))?.[0]) || "guardrails-ai";
+        _populateSbDatasheet(s6Pid);
+      })()`);
+      const dsPill = page.locator("#sbDatasheet .sb-ds-pill").first();
+      await expect(dsPill).toBeVisible();
+      const beforeDs = await dsPill.evaluate((el) => getComputedStyle(el).color);
+      await dsPill.evaluate((el) => {
+        (el as HTMLElement).style.color = "#6366f1";
+      });
+      const afterDs = await dsPill.evaluate((el) => getComputedStyle(el).color);
+      expect(afterDs, "control 6 changed #sbDatasheet .sb-ds-pill[S6] color").not.toBe(beforeDs);
+      const oldDs = await measureLocator(page, dsPill);
+      console.log(`[task-10356] control 6 (#sbDatasheet .sb-ds-pill[S6] old #6366f1): ${oldDs.ratio.toFixed(2)}:1`);
+      expect(oldDs.ratio).toBeLessThan(4.5);
+      await page.evaluate(() => (window as any).closeStackBuilder());
+
+      // Control 7: .right-rail-home forced back to opacity 0.8 -> 4.30:1 (< 4.5:1)
+      const rrh = page.locator(".right-rail-home").first();
+      await expect(rrh).toBeVisible();
+      const beforeRrh = await rrh.evaluate((el) => getComputedStyle(el).opacity);
+      await rrh.evaluate((el) => {
+        (el as HTMLElement).style.transition = "none";
+        (el as HTMLElement).style.opacity = "0.8";
+      });
+      const afterRrh = await rrh.evaluate((el) => getComputedStyle(el).opacity);
+      expect(afterRrh, "control 7 changed .right-rail-home opacity").not.toBe(beforeRrh);
+      const oldRrh = await measureLocator(page, rrh);
+      console.log(`[task-10356] control 7 (.right-rail-home old opacity 0.8): ${oldRrh.ratio.toFixed(2)}:1 (op=${oldRrh.opacity})`);
+      expect(oldRrh.opacity).toBeCloseTo(0.8, 2);
+      expect(oldRrh.ratio).toBeLessThan(4.5);
+
+      // Control 8: build.html .rank-divider-label forced back to opacity 0.6 -> ~3.02:1 (< 4.5:1)
+      await page.goto(`http://${HOST}/build.html`, { waitUntil: "domcontentloaded" });
+      const rdl = page.locator(".rank-divider-label").first();
+      await expect(rdl).toBeVisible();
+      const beforeRdl = await rdl.evaluate((el) => getComputedStyle(el).opacity);
+      await rdl.evaluate((el) => {
+        (el as HTMLElement).style.opacity = "0.6";
+      });
+      const afterRdl = await rdl.evaluate((el) => getComputedStyle(el).opacity);
+      expect(afterRdl, "control 8 changed build.html .rank-divider-label opacity").not.toBe(beforeRdl);
+      const oldRdl = await measureLocator(page, rdl, {
+        forceMode: "gradient",
+        parentLocator: page.locator(".rank-divider").first(),
+      });
+      console.log(`[task-10356] control 8 (build.html .rank-divider-label old opacity 0.6): ${oldRdl.ratio.toFixed(2)}:1 (op=${oldRdl.opacity})`);
+      expect(oldRdl.opacity).toBeCloseTo(0.6, 2);
+      expect(oldRdl.ratio).toBeLessThan(4.5);
+
+      // Control 9: build.html .stratum-zone[data-stratum="S4"] .sz-tag forced back to white ink on #818cf8 -> 2.98:1 (< 4.5:1)
+      const szS4 = page.locator('.stratum-zone[data-stratum="S4"] .sz-tag').first();
+      await expect(szS4).toBeVisible();
+      const beforeSzS4 = await szS4.evaluate((el) => getComputedStyle(el).color);
+      await szS4.evaluate((el) => {
+        (el as HTMLElement).style.color = "#ffffff";
+      });
+      const afterSzS4 = await szS4.evaluate((el) => getComputedStyle(el).color);
+      expect(afterSzS4, "control 9 changed build.html S4 .sz-tag color").not.toBe(beforeSzS4);
+      const oldSzS4 = await measureLocator(page, szS4);
+      console.log(`[task-10356] control 9 (build.html S4 .sz-tag old white on #818cf8): ${oldSzS4.ratio.toFixed(2)}:1`);
+      expect(oldSzS4.ratio).toBeLessThan(4.5);
     } finally {
       await ctx.close();
     }
