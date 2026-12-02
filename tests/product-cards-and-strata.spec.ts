@@ -238,14 +238,21 @@ test.describe("US-2 — Copy buttons on product cards", () => {
     await loadAndDismissTour(page);
 
     const card = page.locator(".product-card").first();
-    await card.hover();
-    await page.waitForTimeout(250); // CSS transition
-
     const btn = card.locator(".card-copy-btn");
-    const opacity = await btn.evaluate((el) =>
-      parseFloat(getComputedStyle(el).opacity),
-    );
-    expect(opacity).toBeGreaterThan(0);
+    const readOpacity = () =>
+      btn.evaluate((el) => parseFloat(getComputedStyle(el).opacity));
+
+    // Hidden at rest, so a value above 0 below can only come from the hover.
+    expect(await readOpacity()).toBe(0);
+
+    await card.hover();
+
+    // The button fades in on a 0.18 s CSS transition, and a transition only
+    // starts when the browser renders its next frame. Under load that frame
+    // can arrive later than any fixed wait, and the read then returns the
+    // transition's start value, 0. So wait for the hover state itself, with
+    // a bound: without the hover this times out and the test fails.
+    await expect.poll(readOpacity, { timeout: 10_000 }).toBeGreaterThan(0);
   });
 
   test("clicking copy button adds .copied class and removes it after ~1s", async ({
