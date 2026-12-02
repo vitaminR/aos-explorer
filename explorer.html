@@ -1069,6 +1069,12 @@
       .hero-context-card:focus-within .card-copy-btn {
         opacity: 1;
       }
+      /* task-10369: on the detail panel the 0.66 tone measured under 4.5:1 on the glass surface.
+         Keep this rule above the hover rule: equal specificity, so hover, keyboard focus and
+         .copied still win by source order. */
+      .hero-context-card .card-copy-btn {
+        color: rgba(226, 232, 240, 0.8);
+      }
       .card-copy-btn:hover,
       .card-copy-btn:focus-visible {
         background: rgba(255, 255, 255, 0.08);
@@ -1079,6 +1085,10 @@
       .card-copy-btn.copied {
         color: #34d399;
         border-color: rgba(52, 211, 153, 0.35);
+      }
+      /* task-10369: #34d399 measured under 4.5:1 on the glass surface of the detail panel. */
+      .hero-context-card .card-copy-btn.copied {
+        color: #6ee7b7;
       }
       /* Outer panel copy — darker glass stratum */
       .hero-detail-outer-copy-btn {
