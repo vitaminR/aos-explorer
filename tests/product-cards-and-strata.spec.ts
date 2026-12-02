@@ -242,19 +242,15 @@ test.describe("US-2 — Copy buttons on product cards", () => {
     const readOpacity = () =>
       btn.evaluate((el) => parseFloat(getComputedStyle(el).opacity));
 
-    // Hidden at rest, so a value above 0 below can only come from the hover.
+    // Check the starting state before hovering.
     expect(await readOpacity()).toBe(0);
 
     await card.hover();
 
-    // The button fades in on a 0.18 s CSS transition, and a transition only
-    // starts when the browser renders its next frame. Under load that frame
-    // can arrive later than any fixed wait, and the read then returns the
-    // transition's start value, 0. So wait for the hover state itself, with
-    // a bound: without the hover this times out and the test fails. The
-    // bound is 30 s because it also covers each read's own round trip, and
-    // one read took 4.8 s with four workers starting at once (task-10368).
-    await expect.poll(readOpacity, { timeout: 30_000 }).toBeGreaterThan(0);
+    // A 250 ms read can still see a pending hover transition. Poll for the
+    // final opacity. The 30 s bound is slack for a loaded test machine (one
+    // read took 4.8 s with four workers), not a product response time.
+    await expect.poll(readOpacity, { timeout: 30_000 }).toBe(1);
   });
 
   test("clicking copy button adds .copied class and removes it after ~1s", async ({
