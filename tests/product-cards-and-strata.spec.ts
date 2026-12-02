@@ -30,6 +30,20 @@ async function loadAndDismissTour(page: any) {
     localStorage.setItem("aosVisitCount", "4");
   });
   await page.goto(FILE_URL, { waitUntil: "networkidle" });
+  // "networkidle" only means that no request was in flight for 500 ms. It does not
+  // wait for the page's inline script, so goto can return while the document is
+  // still loading and PRODUCT_DETAILS does not exist yet (task-10374). Wait, with a
+  // bound, until the document has loaded and the two data objects exist.
+  await page.waitForFunction(
+    () =>
+      document.readyState === "complete" &&
+      // @ts-ignore: a top-level const of the page's inline script
+      typeof PRODUCT_DETAILS !== "undefined" &&
+      // @ts-ignore: a top-level const of the page's inline script
+      typeof PRODUCT_STRATA_MAP !== "undefined",
+    null,
+    { timeout: 15_000 },
+  );
 }
 
 /** Stub navigator.clipboard so file:// copy tests work without permission errors. */
