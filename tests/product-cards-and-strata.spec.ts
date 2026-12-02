@@ -30,6 +30,20 @@ async function loadAndDismissTour(page: any) {
     localStorage.setItem("aosVisitCount", "4");
   });
   await page.goto(FILE_URL, { waitUntil: "networkidle" });
+  // "networkidle" only means that no request was in flight for 500 ms. It does not
+  // wait for the page's inline script, so goto can return while the document is
+  // still loading and PRODUCT_DETAILS does not exist yet (task-10374). Wait, with a
+  // bound, until the document has loaded and the two data objects exist.
+  await page.waitForFunction(
+    () =>
+      document.readyState === "complete" &&
+      // @ts-ignore: a top-level const of the page's inline script
+      typeof PRODUCT_DETAILS !== "undefined" &&
+      // @ts-ignore: a top-level const of the page's inline script
+      typeof PRODUCT_STRATA_MAP !== "undefined",
+    null,
+    { timeout: 15_000 },
+  );
 }
 
 /** Stub navigator.clipboard so file:// copy tests work without permission errors. */
@@ -238,14 +252,19 @@ test.describe("US-2 — Copy buttons on product cards", () => {
     await loadAndDismissTour(page);
 
     const card = page.locator(".product-card").first();
-    await card.hover();
-    await page.waitForTimeout(250); // CSS transition
-
     const btn = card.locator(".card-copy-btn");
-    const opacity = await btn.evaluate((el) =>
-      parseFloat(getComputedStyle(el).opacity),
-    );
-    expect(opacity).toBeGreaterThan(0);
+    const readOpacity = () =>
+      btn.evaluate((el) => parseFloat(getComputedStyle(el).opacity));
+
+    // Check the starting state before hovering.
+    expect(await readOpacity()).toBe(0);
+
+    await card.hover();
+
+    // A 250 ms read can still see a pending hover transition. Poll for the
+    // final opacity. The 30 s bound is slack for a loaded test machine (one
+    // read took 4.8 s with four workers), not a product response time.
+    await expect.poll(readOpacity, { timeout: 30_000 }).toBe(1);
   });
 
   test("clicking copy button adds .copied class and removes it after ~1s", async ({
