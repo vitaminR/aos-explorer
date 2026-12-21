@@ -14,9 +14,9 @@ from the map alone, and the answers hold up against the code.
 ## Questions (the same five every time, plus up to three repo-specific ones)
 
 1. **Orient:** In two sentences, what does this repo do and what are its main parts?
-2. **Locate:** Where is the definition of <a named object>, and which fields are required?
-3. **Trace:** If I change <a named field>, which other files, scripts or pages must change too?
-4. **Run:** What do I run after editing <a named source file>, and what does it write?
+2. **Locate:** Where is the definition of {a named object}, and which fields are required?
+3. **Trace:** If I change {a named field}, which other files, scripts or pages must change too?
+4. **Run:** What do I run after editing {a named source file}, and what does it write?
 5. **Trap:** Name one thing in this repo that looks like another thing but is not, and the difference.
 6. to 8. Repo-specific questions picked by the mapper.
 
