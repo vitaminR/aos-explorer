@@ -1,4 +1,3 @@
-<<<<<<< Updated upstream
 # {a}OS Explorer
 
 ### The OSI Model for AI
@@ -164,41 +163,3 @@ The Explorer is the shared vocabulary. What you build with it is up to you.
 <p align="center">
   <sub>Built by <a href="https://github.com/vitaminR">vitaminR</a> · The OSI model gave networking a common language. It's time AI had one too.</sub>
 </p>
-=======
-# 90 — {a}OS Explorer
-
-> Interactive taxonomy and comparison engine for the {a}OS Agentic Reference Stack.
-
-## What This Is
-
-A cinematic Next.js web app that lets users browse, expand, filter, and compare AI systems from **Stratum to Primitive** across products, frameworks, agents, workflows, and skills.
-
-## Source of Truth
-
-| Artifact | Location |
-|----------|----------|
-| **PRD + SPEC** | `C:/Users/nymil/Codepro/6.aOS/05.Architecture/PRD_SPEC_aOS_Explorer.md` |
-| **{a}OS Reference Model v1.0** | `C:/Users/nymil/Codepro/6.aOS/01.Reference-Model/agentic-reference-stack-v1.md` |
-| **Vendor Mappings** | `C:/Users/nymil/Codepro/6.aOS/02.Vendor-Mappings/` |
-
-## Tech Stack
-
-```
-Next.js 15 + TypeScript + Tailwind CSS v4
-  + Aceternity UI        → cinematic components (aurora, 3D cards, tracing beams, floating dock)
-  + Magic UI             → particle/shimmer/orbit effects
-  + assistant-ui         → agentic AI primitives (threads, tool-call UIs, MCP)
-  + shadcn/ui + Radix    → accessible base primitives
-  + Framer Motion        → layout morphs, spring physics
-  + GSAP ScrollTrigger   → scroll-based cinematic choreography
-  + Zustand              → lightweight state
-```
-
-## Status
-
-**Interactive prototype live.**
-
-- `explorer.html` delivers the cinematic explorer shell with drilldown, compare basket, search, and basic filter interactions.
-- `docs.html` provides an in-app client documentation hub.
-- `/docs/` contains markdown docs for onboarding and classification reference.
->>>>>>> Stashed changes
