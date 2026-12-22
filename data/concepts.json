@@ -650,6 +650,151 @@
       "reviewPolicy": "quarterly",
       "confidence": 0.91,
       "status": "seed"
+    },
+    {
+      "slug": "heartbeat",
+      "name": "Heartbeat",
+      "aliases": [
+        "heartbeat",
+        "heartbeats",
+        "ambient check",
+        "recurring check",
+        "background check"
+      ],
+      "shortDefinition": "A recurring, ambient check pattern that fires silently and clips findings without blocking the user.",
+      "explainer": "A heartbeat is a pattern — not a mechanism. It describes any recurring ambient check that runs in the background, clips its findings to a log file, and surfaces nothing to the user unless something is wrong. The mechanism that implements a heartbeat can be a Claude Code Stop hook (fires at session end), a cron job (fires on time), or a VS Code task (fires on IDE event). The defining rules of a heartbeat: silent on success, fast, idempotent, never blocks lifecycle. The sentinel heartbeat in this workspace runs --level 1 on every session close, writing L1 naming violations to today's daily clip file.",
+      "strata": [],
+      "axes": [
+        "Agentic Core"
+      ],
+      "relatedProductIds": [
+        "claudecode",
+        "langgraph",
+        "gsd"
+      ],
+      "relatedConceptSlugs": [
+        "hooks",
+        "skill",
+        "workflow"
+      ],
+      "antiPatterns": [
+        "Turning a heartbeat into a noisy alert system that interrupts the user on every fire defeats its purpose as a background ambient signal."
+      ],
+      "mitigations": [
+        "Keep heartbeat output silent on success; write to a clip file. Only surface issues at human-readable report time."
+      ],
+      "sources": [
+        {
+          "label": "Concept page — heartbeat.html",
+          "href": "concepts/heartbeat.html"
+        }
+      ],
+      "freshnessTier": "A",
+      "lastReviewed": "2026-04-26",
+      "reviewPolicy": "quarterly",
+      "confidence": 0.9,
+      "status": "seed"
+    },
+    {
+      "slug": "skill",
+      "name": "Skill",
+      "aliases": [
+        "skill",
+        "skills",
+        "slash command",
+        "slash-command",
+        "agentic skill",
+        "skill system"
+      ],
+      "shortDefinition": "A named, self-contained capability invoked on demand. The atomic unit of the aOS skill system.",
+      "explainer": "A skill is the agentic equivalent of a function or CLI tool: it has a name, a defined input/output contract, and does one thing well. Every skill in the {a}OS workspace lives under 0.agentic/Skills/<name>/ with a SKILL.md defining its steps, model tier, constraints, and flags. Skills are always invoked — by a human typing /slash-command or by an orchestrating agent choosing to call it as part of a plan. This distinguishes skills from hooks (which fire automatically on events) and cron jobs (which fire on time). Rule: every skill must have a /slash-command registered in .claude/commands/. A skill that requires a long path command has not been properly registered.",
+      "strata": [
+        "L2",
+        "L3"
+      ],
+      "axes": [
+        "Execution",
+        "Orchestration"
+      ],
+      "relatedProductIds": [
+        "claudecode",
+        "langgraph",
+        "langchain"
+      ],
+      "relatedConceptSlugs": [
+        "workflow",
+        "hooks",
+        "heartbeat",
+        "harness"
+      ],
+      "antiPatterns": [
+        "Building a skill with no slash command that requires a long path command — the slash command is the interface contract.",
+        "Duplicating a skill that already exists in the registry."
+      ],
+      "mitigations": [
+        "Every skill must be registered in Skills/registry.json with a .claude/commands/ slash command. Check the registry before building custom logic."
+      ],
+      "sources": [
+        {
+          "label": "Concept page — skill.html",
+          "href": "concepts/skill.html"
+        }
+      ],
+      "freshnessTier": "A",
+      "lastReviewed": "2026-04-26",
+      "reviewPolicy": "quarterly",
+      "confidence": 0.95,
+      "status": "seed"
+    },
+    {
+      "slug": "workflow",
+      "name": "Agentic Workflow",
+      "aliases": [
+        "workflow",
+        "workflows",
+        "agentic workflow",
+        "runbook",
+        "multi-step workflow"
+      ],
+      "shortDefinition": "A structured, multi-step sequence of skills, decisions, and human-confirmation gates.",
+      "explainer": "A workflow is the agentic equivalent of a runbook or pipeline. Where a skill does one thing, a workflow sequences many things: grill the user, check what exists, research options, select, install, integrate, smoke test, log. Each phase may invoke one or more skills, surface a gate for human confirmation, or branch based on findings. Key distinction: workflows compose skills; skills do not compose workflows. A workflow with no human-confirmation gates is just a script. A workflow without a log step loses its knowledge. Workflows live in 0.agentic/Workflows/ as Markdown files with numbered phases.",
+      "strata": [
+        "L3",
+        "L4"
+      ],
+      "axes": [
+        "Orchestration",
+        "Execution"
+      ],
+      "relatedProductIds": [
+        "langgraph",
+        "gsd",
+        "claudecode"
+      ],
+      "relatedConceptSlugs": [
+        "skill",
+        "hooks",
+        "harness",
+        "checkpoint"
+      ],
+      "antiPatterns": [
+        "A workflow with no human-confirmation gates — if every step is automatic, it is a script, not a workflow.",
+        "A workflow without a log step — if nothing is written at the end, the knowledge evaporates."
+      ],
+      "mitigations": [
+        "Define numbered phases, explicit gate checkpoints for human review, skill call references, and a final log step that writes findings."
+      ],
+      "sources": [
+        {
+          "label": "Concept page — workflow.html",
+          "href": "concepts/workflow.html"
+        }
+      ],
+      "freshnessTier": "A",
+      "lastReviewed": "2026-04-26",
+      "reviewPolicy": "quarterly",
+      "confidence": 0.95,
+      "status": "seed"
     }
   ]
 }
