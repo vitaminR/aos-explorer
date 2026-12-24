@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="MIT License" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Proprietary-lightgrey.svg" alt="Proprietary. All rights reserved." /></a>
   <img src="https://img.shields.io/badge/products%20mapped-40%2B-orange" alt="40+ Products" />
   <img src="https://img.shields.io/badge/strata-7-blueviolet" alt="7 Strata" />
   <img src="https://img.shields.io/badge/dependencies-zero-brightgreen" alt="Zero Dependencies" />
@@ -150,13 +150,13 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for details.
 
 ## The Bigger Picture
 
-{a}OS Explorer is the open-source taxonomy. The consulting and advisory practice behind it is [initiate.work](https://initiate.work) — stack audits, architecture reviews, and vendor selection for teams building production AI.
+{a}OS Explorer is the taxonomy. The consulting and advisory practice behind it is [initiate.work](https://initiate.work) — stack audits, architecture reviews, and vendor selection for teams building production AI.
 
 The Explorer is the shared vocabulary. What you build with it is up to you.
 
 ## License
 
-[MIT](LICENSE) — use it, fork it, map your stack.
+Copyright (c) 2026 Johnathon Aaron. All rights reserved. Proprietary; see [LICENSE](LICENSE).
 
 ---
 
