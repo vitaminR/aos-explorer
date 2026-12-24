@@ -3,8 +3,8 @@ type: effect
 cluster: effects
 universe: aos-explorer
 status: draft
-verified: 2026-12-20
-verified_against: main @ c7ef4dd
+verified: 2026-12-24
+verified_against: main @ 496ff9d
 entity: scripts/check-catalog-drift.py
 dbset: none
 ---
@@ -28,11 +28,11 @@ Citation: scripts/check-catalog-drift.py:1-7
 ## Connected to
 
 - **Joins:** [product](../objects/taxonomy/product.md).
-- **Looks like but is not:** it is not a full sync check. Products present in only one list, and every other field (confidence, vendor, status), are not compared.
+- **Looks like but is not:** it is not a full sync check. Products present in only one list, and every other field (confidence, vendor, status), are not compared. Because the two lists use different id styles, only 9 products are compared today (see [product](../objects/taxonomy/product.md)).
 
 ## If you change this
 
-- **Blast radius:** reformatting the PRODUCT_DETAILS block (indent, brace line) breaks the parser and fails CI.
+- **Blast radius:** moving or renaming the start or end line fails CI with an error. Re-indenting the product keys is worse: the parser only sees keys indented by exactly 8 spaces, so it finds 0 shared ids, reports no drift and passes (Citation: scripts/check-catalog-drift.py:26-62).
 - **Invariants:** the start and end marker lines in explorer.html keep their exact text and indentation.
 
 ## Surfaces

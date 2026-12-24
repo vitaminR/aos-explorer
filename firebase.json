@@ -20,6 +20,7 @@
       "tests/**",
       "test-results/**",
       "logo-preview.html",
+      "developer-docs/**",
       "docs/*.md",
       "docs/*.csv",
       "docs/crucible/**",

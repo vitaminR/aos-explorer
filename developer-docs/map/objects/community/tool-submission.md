@@ -3,15 +3,15 @@ type: object
 cluster: community
 universe: aos-explorer
 status: draft
-verified: 2026-12-20
-verified_against: main @ c7ef4dd
+verified: 2026-12-24
+verified_against: main @ 496ff9d
 entity: js/firebase-community.js
 dbset: Firestore collection tools (also: reviews, user_profiles, votes, user_votes, waitlist, watchlists, activity)
 ---
 
 # Tool submission (community)
 
-A tool that a signed-in visitor suggests for the catalog. It waits as `pending` until an admin approves it. This is the only path in the repo where outside users write data.
+A tool that a signed-in visitor suggests for the catalog. It waits as `pending` until an admin approves it. It is one of several places where outside users write data: the rules also let visitors write reviews, their own profile, votes, their own vote records and watchlists, and let anyone, signed in or not, join the waitlist (Citation: firestore.rules:45-132). Reviews are written by `submitReviewContribution` (Citation: js/firebase-community.js:667-686). Only `tools` has its own map file so far.
 
 ## Why this shape
 
