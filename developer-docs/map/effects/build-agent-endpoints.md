@@ -3,15 +3,15 @@ type: effect
 cluster: effects
 universe: aos-explorer
 status: draft
-verified: 2026-12-20
-verified_against: main @ c7ef4dd
+verified: 2026-12-24
+verified_against: main @ 496ff9d
 entity: scripts/build_agent_endpoints.py
 dbset: api/v1/*.json, llms.txt, llms-full.txt
 ---
 
 # Build agent endpoints
 
-Regenerates the public, agent-facing copies of the catalog from the source files in `data/`. Afterwards `api/v1/` and `llms*.txt` match `data/` exactly.
+Regenerates the public, agent-facing copies of the catalog from the source files in `data/`. Afterwards the lists in `api/v1/` are whole copies of `data/`, with a new count and timestamp. `llms.txt` and `llms-full.txt` are summaries: they carry selected fields only (for concepts, for example, no `sources` or related ids) (Citation: scripts/build_agent_endpoints.py:55-170).
 
 ## Why this shape
 
@@ -23,7 +23,7 @@ Citation: firebase.json:80-85
 - **Trigger:** run by hand: `python scripts/build_agent_endpoints.py`. No CI job runs it.
 - **Reads:** `data/strata.json`, `data/concepts.json`, `data/products.json`. Citation: scripts/build_agent_endpoints.py:18-27
 - **Writes:** `llms.txt`, `llms-full.txt`, `api/v1/strata.json`, `concepts.json`, `products.json`, `version.json`, each stamped with the current time and the strata file's version. Citation: scripts/build_agent_endpoints.py:173-231
-- **Fails when:** a source file is missing or is not valid JSON. It does no schema checks.
+- **Fails when:** a source file is missing or is not valid JSON. It does no schema checks. It writes the six files one at a time, so a run stopped partway leaves some files new and some old; run it again to finish (Citation: scripts/build_agent_endpoints.py:35-47).
 
 Citation: scripts/build_agent_endpoints.py:233-263
 
@@ -43,4 +43,4 @@ Citation: scripts/build_agent_endpoints.py:233-263
 ## Surfaces
 
 - **UI:** none directly.
-- **API:** `/api/v1/strata`, `/concepts`, `/products`, `/version`, `/llms.txt`, `/llms-full.txt`.
+- **API:** `/api/v1/strata`, `/api/v1/concepts`, `/api/v1/products`, `/api/v1/version` (Citation: firebase.json:80-85), plus `/llms.txt` and `/llms-full.txt`.

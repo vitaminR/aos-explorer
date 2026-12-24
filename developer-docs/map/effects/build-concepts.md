@@ -3,8 +3,8 @@ type: effect
 cluster: effects
 universe: aos-explorer
 status: draft
-verified: 2026-12-20
-verified_against: main @ c7ef4dd
+verified: 2026-12-24
+verified_against: main @ 496ff9d
 entity: scripts/build_concepts.py
 dbset: concepts/<slug>.html, data/concepts.generated.js
 ---

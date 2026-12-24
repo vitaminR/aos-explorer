@@ -3,8 +3,8 @@ type: object
 cluster: taxonomy
 universe: aos-explorer
 status: draft
-verified: 2026-12-20
-verified_against: main @ c7ef4dd
+verified: 2026-12-24
+verified_against: main @ 496ff9d
 entity: aos_core/models/product.py
 dbset: data/products.json (source), api/v1/products.json (generated), PRODUCT_DETAILS in explorer.html (UI copy)
 ---
@@ -30,7 +30,7 @@ Citation: data/README.md:57-80
 | `primary`, `secondary` | string | no (Python: primary yes) | stratum placement |
 | `vendor`, `deployment`, `license`, `axisRoles`, `rationale` | string | no (Python: yes) | deployment: Cloud, Local, Hybrid; license: Open Source, Proprietary |
 | `conceptMappings` | list | no | each {conceptSlug, role primary/secondary, rank ≥ 1, why} |
-| `evidenceIds` | list of string | no | file names in `data/evidence/` |
+| `evidenceIds` | list of string | no | evidence packet ids (for example `ev-bmad-001`), not file names; the file is `{id}.json` |
 | `freshnessTier` | string | no | schema: B only; Python: A, B, C |
 | `lastReviewed`, `lastVerified`, `updatePriority`, `reviewPolicy`, `changeRisk`, `sourceQuality` | mixed | no (Python: yes) | |
 
@@ -44,13 +44,14 @@ Citation: data/schemas/product.schema.json:7-8; aos_core/models/product.py:9-37
 - **Looks like but is not:**
   1. `PRODUCT_DETAILS` in explorer.html is a second, hand-kept copy that the UI actually renders (Citation: explorer.html:14022-14755). The JSON file is the intended source of truth but has not replaced it yet (Citation: data/README.md:67). Only `type`, `primary` and `secondary` are checked for drift between the two ([catalog-drift-check](../../effects/catalog-drift-check.md)).
   2. `api/v1/products.json` has 32 products, generated Apr 25, 2026. The source has 37: `aosnaming`, `fallow`, `hermes-agent`, `hermes-model` and `routa` are missing from the API.
-  3. A product with `status: "stub"` or `"pending-review"` passes the JSON schema but fails the Python model (`aos_core`), which only allows active, deprecated, review.
+  3. The two lists use different id styles. explorer.html uses short ids (`claudecode`, `hermesagent`, `mcpfs`); `data/products.json` uses hyphenated ids (`claude-code`, `hermes-agent`). Only 9 ids appear in both of the 51 UI products and 37 JSON products, so the drift check covers only those 9. Concepts point at the UI's ids (see [concept](concept.md)).
+  4. A product with `status: "stub"` or `"pending-review"` passes the JSON schema but fails the Python model (`aos_core`), which only allows active, deprecated, review.
 
 ## If you change this
 
 - **Blast radius:** Explorer product lens, compare and stack views (if you also edit PRODUCT_DETAILS); the public API; `llms*.txt`; MCP tools `search_products`, `compare_products`, `list_products`, `classify_tool`.
 - **Invariants:** `type`, `primary`, `secondary` match PRODUCT_DETAILS for shared ids (enforced in CI on pull requests, and pushes to main, touching either file, Citation: .github/workflows/catalog-drift.yml:3-29); concept and evidence references resolve.
-- **Do this too:** edit PRODUCT_DETAILS to match; run `python scripts/check-catalog-drift.py`; run `python scripts/build_agent_endpoints.py`.
+- **Do this too:** edit PRODUCT_DETAILS to match, and `PRODUCT_STRATA_MAP`, which decides which strata the product lens lights up (Citation: explorer.html:32669, 32755-32785); run `python scripts/check-catalog-drift.py`; run `python scripts/build_agent_endpoints.py`.
 
 ## Surfaces
 

@@ -50,5 +50,7 @@ The same catalog exists in several copies, and they have drifted.
 - Field-level drift: of the products in both copies, 3 differ in at least one field between `data/` and `api/v1/`; all 24 concepts are identical in both.
 - Fixed with this map: `README.md` had unresolved merge markers; the public version was kept and the old stashed draft dropped.
 - Fixed with this map: `heartbeat`, `skill` and `workflow` were missing from `data/concepts.json` though live in the API and as pages. They are restored from `api/v1/concepts.json`, so the next build keeps them.
+- Still open: the Explorer UI and `data/products.json` use different product id styles (`claudecode` vs `claude-code`); only 9 ids match. Unifying them is a larger change across explorer.html and the data files.
+- `developer-docs/` is kept out of the Firebase deploy (hosting ignore list), so the map stays in the repo and is not served on the site.
 - Still open: products have drifted between `data/` and `api/v1/` (table above). See [build-agent-endpoints](../effects/build-agent-endpoints.md) before the next run.
 - The JSON schemas and the `aos_core` Python models disagree on allowed `status` values for products and concepts.
